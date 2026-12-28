@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "migration": "public client snapshots; original hosts remain authoritative until release verified",
+  "tools": [
+    {
+      "id": "beatcanvas",
+      "title": "BeatCanvas",
+      "launch": "./tools/beatcanvas/",
+      "origin": "https://beatcanvas-studio.tamepapaya1.chatgpt.site/",
+      "notes": "Public client v5 plus existing demo files from Kai’s authorized BeatCanvas GitHub repository."
+    },
+    {
+      "id": "unmask",
+      "title": "UNMASK",
+      "launch": "./tools/unmask/",
+      "origin": "https://kai-unmask-studio.tamepapaya1.chatgpt.site/",
+      "notes": "Public client v2 and its reference image. Browser-local editor."
+    },
+    {
+      "id": "rhythmcanvas",
+      "title": "RhythmCanvas",
+      "launch": "./tools/rhythmcanvas/",
+      "origin": "https://learn-music-with-kai.tamepapaya1.chatgpt.site/rhythm.html",
+      "notes": "Public Rhythm Echo lesson from Learn Music with Kai v2. Back to full course links to hosted original."
+    },
+    {
+      "id": "toneprint",
+      "title": "Toneprint",
+      "launch": "./toneprint/",
+      "origin": "https://kajica2.github.io/kai-minis/toneprint/",
+      "notes": "Already in this repository; unchanged."
+    },
+    {
+      "id": "prompt-mixers",
+      "title": "KAI + KAY Mixers",
+      "launch": "./tools/prompt-mixers/",
+      "origin": "https://kajica2.github.io/prompt-mixers/",
+      "notes": "Public free edition only; no paid prompt libraries copied."
+    },
+    {
+      "id": "surface-studies",
+      "title": "Surface Studies / Forma",
+      "launch": "./tools/surface-studies/",
+      "origin": "https://kai-surface-studies.tamepapaya1.chatgpt.site/",
+      "notes": "Public self-contained browser build v3 and publicly distributed editable visual source. Original complete archive remains on original host."
+    },
+    {
+      "id": "makumusica",
+      "title": "MakuMusica",
+      "launch": "./tools/makumusica/",
+      "origin": "https://makumusica-practice-studio.tamepapaya1.chatgpt.site/",
+      "notes": "Public client v6; practice/library/local drafts portable. Account and shared forum require hosted original. Local storage does not migrate."
+    },
+    {
+      "id": "seven-step",
+      "title": "Seven-step player",
+      "launch": "./#box",
+      "origin": "https://kajica2.github.io/kai-minis/#box",
+      "notes": "Already in root index and player.js; unchanged."
+    },
+    {
+      "id": "free-scores",
+      "title": "Free scores",
+      "launch": "https://kajica2.github.io/music-editions/",
+      "origin": "https://kajica2.github.io/music-editions/",
+      "notes": "Canonical public score library remains separate; avoids duplicating PDFs."
+    }
+  ]
+}

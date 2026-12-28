@@ -1,0 +1,424 @@
+.library {
+  color: var(--ink, #f0ece3);
+  min-width: 0;
+}
+
+.library-controls {
+  align-items: stretch;
+  display: grid;
+  gap: .75rem;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.library-search,
+.library-select {
+  align-items: center;
+  background: var(--panel, #191b1a);
+  border: 1px solid var(--line, #343732);
+  border-radius: .65rem;
+  color: var(--muted, #a6a49b);
+  display: flex;
+  font-size: .9rem;
+  min-width: 0;
+  min-height: 2.9rem;
+}
+
+.library-search {
+  gap: .65rem;
+  padding-left: .85rem;
+}
+
+.library-search svg {
+  height: 1.1rem;
+  flex: 0 0 1.1rem;
+}
+
+.library-search input,
+.library-select select {
+  background: transparent;
+  border: 0;
+  color: var(--ink, #f0ece3);
+  font: inherit;
+  min-height: 2.8rem;
+  min-width: 0;
+  width: 100%;
+}
+
+.library-search input {
+  outline: none;
+  padding: .35rem .8rem .35rem 0;
+}
+
+.library-search input::placeholder {
+  color: var(--muted, #a6a49b);
+}
+
+.library-search:focus-within,
+.library-select:focus-within {
+  border-color: var(--accent, #d0b887);
+}
+
+.library-select {
+  position: relative;
+}
+
+.library-select::after {
+  border-bottom: 1px solid currentColor;
+  border-right: 1px solid currentColor;
+  content: '';
+  height: .4rem;
+  width: .4rem;
+  pointer-events: none;
+  position: absolute;
+  right: .9rem;
+  top: 1.05rem;
+  transform: rotate(45deg);
+}
+
+.library-select select {
+  appearance: none;
+  color-scheme: inherit;
+  outline: none;
+  padding: .35rem 2.1rem .35rem .85rem;
+}
+
+.library-select option {
+  background: var(--panel, #191b1a);
+}
+
+.library-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-top: 1.25rem;
+}
+
+.library-tabs button,
+.library-action {
+  background: transparent;
+  border: 1px solid var(--line, #343732);
+  border-radius: .55rem;
+  color: var(--muted, #a6a49b);
+  cursor: pointer;
+  font: inherit;
+  font-size: .875rem;
+  min-height: 2.5rem;
+  padding: .4rem .75rem;
+}
+
+.library-tabs button:hover,
+.library-action:hover {
+  border-color: var(--accent, #d0b887);
+  color: var(--ink, #f0ece3);
+}
+
+.library-tabs [aria-pressed='true'] {
+  background: var(--accent-soft, color-mix(in srgb, var(--accent, #d0b887) 12%, transparent));
+  border-color: var(--accent-line, color-mix(in srgb, var(--accent, #d0b887) 55%, var(--line, #343732)));
+  color: var(--accent, #d0b887);
+}
+
+.library-count {
+  color: var(--muted, #a6a49b);
+  font-size: .875rem;
+  margin: 1.5rem 0 .7rem;
+}
+
+.library-grid {
+  display: grid;
+  gap: .85rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+}
+
+.library-card {
+  background: var(--panel, #191b1a);
+  border: 1px solid var(--line, #343732);
+  border-radius: .8rem;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 1rem;
+}
+
+.library-card:hover {
+  border-color: var(--accent-line, color-mix(in srgb, var(--accent, #d0b887) 45%, var(--line, #343732)));
+}
+
+.library-card-top,
+.library-dialog-top {
+  align-items: center;
+  display: flex;
+  gap: .6rem;
+  margin-bottom: .9rem;
+}
+
+.library-icon {
+  align-items: center;
+  background: var(--accent-soft, color-mix(in srgb, var(--accent, #d0b887) 13%, transparent));
+  border-radius: .45rem;
+  color: var(--accent, #d0b887);
+  display: inline-flex;
+  height: 2rem;
+  justify-content: center;
+  width: 2rem;
+}
+
+.library-icon-warm {
+  background: var(--warm-soft, #9e664024);
+  color: var(--warm-ink, #e6a97c);
+}
+
+.library-icon svg,
+.library-bookmark svg {
+  height: 1rem;
+  width: 1rem;
+}
+
+.library-category {
+  color: var(--muted, #a6a49b);
+  font-size: .875rem;
+}
+
+.library-bookmark,
+.library-close {
+  align-items: center;
+  background: transparent;
+  border: 1px solid var(--line, #343732);
+  border-radius: .45rem;
+  color: var(--muted, #a6a49b);
+  cursor: pointer;
+  display: inline-flex;
+  height: 2rem;
+  justify-content: center;
+  margin-left: auto;
+  width: 2rem;
+}
+
+.library-bookmark:hover,
+.library-close:hover,
+.library-bookmark[aria-pressed='true'] {
+  border-color: var(--accent, #d0b887);
+  color: var(--accent, #d0b887);
+}
+
+.library-bookmark[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+
+.library-card h2,
+.library-dialog h2 {
+  color: var(--ink, #f0ece3);
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.22;
+  margin: 0;
+}
+
+.library-title {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+  text-align: left;
+}
+
+.library-title:hover {
+  color: var(--accent, #d0b887);
+}
+
+.library-card p,
+.library-dialog p,
+.library-dialog li {
+  color: var(--muted, #a6a49b);
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.library-card p {
+  margin: .55rem 0 1.1rem;
+}
+
+.library-meta {
+  color: var(--muted, #a6a49b);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: .8125rem;
+  gap: .35rem .65rem;
+  margin-top: auto;
+}
+
+.library-meta span + span::before {
+  color: var(--accent, #d0b887);
+  content: '·';
+  margin-right: .55rem;
+}
+
+.library-empty {
+  border: 1px dashed var(--line, #343732);
+  border-radius: .75rem;
+  color: var(--muted, #a6a49b);
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 1.25rem;
+}
+
+.library-dialog {
+  background: var(--surface-raised, var(--panel, #191b1a));
+  border: 1px solid var(--line, #343732);
+  border-radius: 1rem;
+  color: var(--ink, #f0ece3);
+  margin: auto;
+  max-height: calc(100% - 2rem);
+  max-width: min(34rem, calc(100% - 2rem));
+  padding: clamp(1rem, 4vw, 1.65rem);
+  width: 100%;
+}
+
+.library-dialog::backdrop {
+  background: var(--overlay, #080909b2);
+}
+
+.library-dialog-top {
+  justify-content: space-between;
+}
+
+.library-dialog h2 {
+  font-size: 1.7rem;
+  margin-bottom: .5rem;
+}
+
+.library-close {
+  font: inherit;
+  font-size: 1.35rem;
+}
+
+.library-dialog ol {
+  padding-left: 1.4rem;
+}
+
+.library-dialog li {
+  margin: .65rem 0;
+  padding-left: .2rem;
+}
+
+.library-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+  margin-top: 1.3rem;
+}
+
+.library-resource,
+.library-quiz {
+  background: var(--surface, var(--panel, #191b1a));
+  border: 1px solid var(--line, #343732);
+  border-radius: .55rem;
+  padding: .85rem;
+}
+
+.library-resource h3,
+.library-quiz legend {
+  color: var(--ink, #f0ece3);
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.library-resource p {
+  margin: .5rem 0 0;
+}
+
+.library-resource a {
+  color: var(--accent, #d0b887);
+  display: inline-block;
+  margin-top: .65rem;
+  text-decoration: underline;
+}
+
+.library-resource pre {
+  color: var(--ink, #f0ece3);
+  font-size: .875rem;
+  line-height: 1.6;
+  margin: .65rem 0 0;
+  overflow-x: auto;
+}
+
+.library-quiz {
+  margin: 1rem 0 0;
+}
+
+.library-quiz fieldset {
+  border: 0;
+  margin: 0 0 .7rem;
+  padding: 0;
+}
+
+.library-quiz label {
+  align-items: center;
+  color: var(--ink, #f0ece3);
+  display: flex;
+  gap: .5rem;
+  margin: .4rem 0 0;
+  min-height: 1.9rem;
+}
+
+.library-quiz input {
+  accent-color: var(--accent, #d0b887);
+  flex: 0 0 auto;
+}
+
+.library-quiz .library-quiz-feedback {
+  color: var(--ink, #f0ece3);
+  margin: .65rem 0 0;
+}
+
+.library-quiz-feedback:empty {
+  margin: 0;
+}
+
+.library-action-primary {
+  background: var(--accent, #d0b887);
+  border-color: var(--accent, #d0b887);
+  color: var(--accent-ink, var(--background, #111210));
+  font-weight: 650;
+}
+
+.library-action-primary:hover {
+  background: color-mix(in srgb, var(--accent, #d0b887) 90%, var(--ink, #f0ece3));
+  color: var(--accent-ink, var(--background, #111210));
+}
+
+.library-visually-hidden {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+@media (max-width: 44rem) {
+  .library-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .library-search {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 28rem) {
+  .library-controls {
+    grid-template-columns: 1fr;
+  }
+}
+.library-heading { margin-bottom: 1.45rem; }
+.library-heading h1 {
+  margin: 0;
+  color: var(--ink);
+  font: 400 clamp(2.5rem, 5vw, 4rem)/.98 var(--display);
+  letter-spacing: -.025em;
+}
+.library-heading p { margin: .65rem 0 0; color: var(--muted); }

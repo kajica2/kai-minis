@@ -1,0 +1,60 @@
+.gigs-panel :is(.gigs-actions, .gigs-map-links) a {
+  color: var(--ink);
+}
+
+.gigs-panel .gigs-actions {
+  margin-top: auto;
+}
+
+.gigs-panel .gigs-actions a {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.gigs-panel .gigs-back {
+  display: inline-block;
+  margin-bottom: 1rem;
+}
+
+.gigs-panel :is(.gigs-back, .gigs-track-detail a, .gigs-map-links a, .scene-header p a) {
+  text-decoration: underline;
+  text-underline-offset: .17em;
+}
+
+.gigs-panel :is(.gigs-back, .gigs-track-detail a, .scene-header p a) {
+  color: var(--accent);
+}
+
+.gigs-panel .gigs-track-detail {
+  width: min(100%, 36rem);
+  gap: .9rem;
+}
+
+.gigs-track-detail :is(ol, ul) {
+  margin: 0;
+  padding-inline-start: 1.35rem;
+  color: var(--muted);
+}
+
+.gigs-panel .gigs-map-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem .75rem;
+  margin: .75rem 0;
+  font-size: .875rem;
+}
+
+.gigs-map-links span {
+  color: var(--muted);
+}
+
+.gigs-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

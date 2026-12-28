@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#141512">
+  <meta name="description" content="Plan your week across instruments, work through guided drills, and build a practice you can return to.">
+  <title>MakuMusica | Practice Studio</title>
+  <script src="./skins.js"></script>
+  <link rel="icon" href="./mark.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./skins.css">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./practice.css">
+  <link rel="stylesheet" href="./recording.css">
+  <link rel="stylesheet" href="./library.css">
+  <link rel="stylesheet" href="./community.css">
+  <link rel="stylesheet" href="./gigs.css">
+  <link rel="stylesheet" href="./account.css">
+  <link rel="stylesheet" href="./shared-forum.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body><aside style="padding:.6rem 1rem;text-align:center;background:#20282a;color:white;font:14px/1.4 system-ui">KAI Minis portable edition · Practice stays in this browser. <a style="color:inherit;text-decoration:underline" href="https://makumusica-practice-studio.tamepapaya1.chatgpt.site/">Open the full hosted studio</a> for account and shared community.</aside>
+  <a href="#main" class="skip-link">Skip to content</a>
+  <div id="landing">
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="#top" aria-label="MakuMusica home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Maku<span class="brand-second">Musica</span></span></a>
+        <nav class="main-nav" aria-label="Main navigation">
+          <a href="#philosophy">Philosophy</a>
+          <a href="#studio">The studio</a>
+          <a href="#careers">Careers</a>
+          <a href="#gigs">Gigs</a>
+          <a href="#community">Community</a>
+          <a href="#/account">Account</a>
+        </nav>
+        <div class="header-actions">
+          <button class="skin-trigger" type="button" data-open-skins aria-haspopup="dialog"><span class="skin-trigger-icon" aria-hidden="true"></span>Skins</button>
+          <a class="button button-small button-outline" href="#/practice">Open studio</a>
+        </div>
+      </div>
+    </header>
+    <main id="main" tabindex="-1">
+      <section class="hero wrap" id="top" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="kicker"><span aria-hidden="true"></span> FOR PLAYERS OF ONE, TWO, OR FIVE INSTRUMENTS</p>
+          <h1 id="hero-title">Learn every instrument you love.<br><em>At once.</em></h1>
+          <p class="hero-description">Plan your week across the instruments you play. Work through guided drills, listen back to your takes, and build a practice you can keep.</p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#/practice?plan=1">Build my plan</a>
+            <a class="text-link" href="#/practice">I already practise here</a>
+          </div>
+        </div>
+        <figure class="hero-image">
+          <div class="hero-photo" role="img" aria-label="Hands playing an upright piano in a recording studio"></div>
+          <figcaption class="hero-session">
+            <div class="hero-session-heading">
+              <span class="session-icon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+              <div><strong>Bebop enclosure drill</strong><span>Example session · Alto sax · 4/4</span></div>
+            </div>
+            <dl class="hero-scores" aria-label="Illustrative session scores">
+              <div><dt>Pitch</dt><dd>94</dd></div>
+              <div><dt>Timing</dt><dd>88</dd></div>
+              <div><dt>Tone</dt><dd>81</dd></div>
+              <div><dt>Style</dt><dd>76</dd></div>
+            </dl>
+          </figcaption>
+        </figure>
+      </section>
+
+      <section class="method wrap" id="method" aria-labelledby="method-title">
+        <span class="section-anchor" id="philosophy" aria-hidden="true"></span>
+        <div class="method-copy">
+          <p class="kicker"><span aria-hidden="true"></span> THE PHILOSOPHY</p>
+          <h2 id="method-title">The instrument you were told to give up <em>is still yours to play.</em></h2>
+          <p>This approach grew out of a self-taught jazz musician’s practice across several instruments. Organize the time you have and let the work on one instrument inform the others.</p>
+          <a class="button button-outline" href="#/practice?plan=1">Set up my week</a>
+        </div>
+        <div class="method-card" aria-label="Example practice week">
+          <div class="method-card-heading"><strong>A sample Tuesday</strong><span class="method-total">35 min</span></div>
+          <div class="method-row"><span class="method-note" aria-hidden="true">♩</span><div><strong>Guide tones in C</strong><span>Piano · Harmony</span></div><span>15 min</span></div>
+          <div class="method-row"><span class="method-note" aria-hidden="true">♬</span><div><strong>Sixteenth-note pulse</strong><span>Drums · Time feel</span></div><span>10 min</span></div>
+          <div class="method-row"><span class="method-note" aria-hidden="true">♫</span><div><strong>Sing the thirds</strong><span>Voice · Ear training</span></div><span>10 min</span></div>
+        </div>
+        <div class="method-principles">
+          <article><h3>Room for several instruments</h3><p>Give trumpet, keys, and bass their own tracks in the same practice week.</p></article>
+          <article><h3>A level per instrument</h3><p>Set different levels and goals for the instruments you know and those you are just starting.</p></article>
+          <article><h3>Hear your progress</h3><p>Use live pitch and a steady pulse. Listen back to your recording and rate your tone and style.</p></article>
+        </div>
+      </section>
+
+      <section class="features wrap" id="features" aria-labelledby="feature-title">
+        <span class="section-anchor" id="studio" aria-hidden="true"></span>
+        <div class="section-heading">
+          <h2 id="feature-title">Inside the studio</h2>
+          <p>Plan your practice, hear yourself play, and explore where those skills can take you.</p>
+        </div>
+        <div class="feature-grid">
+          <a class="feature-card feature-practice" href="#/practice">
+            <span class="feature-icon icon-practice" aria-hidden="true">♩</span>
+            <h3>Plans built around you</h3>
+            <p>Choose your instruments, levels, goals, and the minutes you actually have.</p>
+            <span class="feature-link">See your week</span>
+          </a>
+          <a class="feature-card feature-gigs" href="#/practice?tool=recording">
+            <span class="feature-icon" aria-hidden="true">∿</span>
+            <h3>Listen while you practise</h3>
+            <p>Check pitch, keep time with the metronome, and record a take with a live waveform.</p>
+            <span class="feature-link">Try the recorder</span>
+          </a>
+          <a class="feature-card feature-library" href="#/library">
+            <span class="feature-icon icon-library" aria-hidden="true">≡</span>
+            <h3>Exercise library</h3>
+            <p>Explore notation, theory, history, rhythm, solfège, quizzes, and listening examples.</p>
+            <span class="feature-link">Browse exercises</span>
+          </a>
+          <a class="feature-card feature-gigs" href="#/gigs">
+            <span class="feature-icon icon-gigs" aria-hidden="true">⌖</span>
+            <h3>Gigs on the map</h3>
+            <p>Look up sample bookings by city and draft an application for yourself or your band.</p>
+            <span class="feature-link">Explore opportunities</span>
+          </a>
+          <a class="feature-card feature-community" href="#/community/walls">
+            <span class="feature-icon icon-community" aria-hidden="true">◎</span>
+            <h3>Your own wall</h3>
+            <p>Collect notes and recordings, and draft a listing for gear, samples, or practice space.</p>
+            <span class="feature-link">Open your wall</span>
+          </a>
+          <a class="feature-card feature-library" href="#/community/competitions">
+            <span class="feature-icon" aria-hidden="true">◇</span>
+            <h3>Competition practice</h3>
+            <p>Explore event formats and prepare a practice entry for a sample challenge.</p>
+            <span class="feature-link">See challenges</span>
+          </a>
+        </div>
+      </section>
+
+      <section class="careers wrap" id="careers" aria-labelledby="careers-title">
+        <div class="section-heading">
+          <h2 id="careers-title">Practice for the room</h2>
+          <p>Explore four career tracks, each organized around what you play on the job.</p>
+        </div>
+        <div class="career-list" data-landing-tracks></div>
+      </section>
+
+      <section class="landing-gigs wrap" id="gigs" aria-labelledby="landing-gigs-title">
+        <div class="section-heading">
+          <h2 id="landing-gigs-title">From practice to the stage</h2>
+          <p>See what venues ask for, then prepare an application for a room that fits your set.</p>
+        </div>
+        <div class="landing-gigs-panel">
+          <div class="landing-gigs-intro">
+            <h3>Gigs and venues</h3>
+            <p>Browse these reference listings by city, look up each city on the map, and prepare a draft for yourself or your band.</p>
+            <a class="button button-outline" href="#/gigs">Open gig board</a>
+          </div>
+          <div class="landing-gigs-examples">
+            <p>Example listings</p>
+            <ul data-landing-gigs></ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="landing-community wrap" id="community" aria-labelledby="landing-community-title">
+        <div class="section-heading">
+          <h2 id="landing-community-title">The people</h2>
+          <p>Nobody learns an instrument alone for long.</p>
+        </div>
+        <div class="landing-community-grid">
+          <a class="feature-card feature-library" href="#/community/forum">
+            <span class="feature-icon" aria-hidden="true">≡</span>
+            <h3>The Forum</h3>
+            <p>Discuss learning, practice plateaus, and gear, or send private feedback to studio moderators.</p>
+            <span class="feature-link">Explore the forum</span>
+          </a>
+          <a class="feature-card feature-practice" href="#/community/walls">
+            <span class="feature-icon" aria-hidden="true">♩</span>
+            <h3>Walls</h3>
+            <p>Collect recordings, links, and listings for gear, samples, or rehearsal space.</p>
+            <span class="feature-link">Open your wall</span>
+          </a>
+          <a class="feature-card feature-community" href="#/community/competitions">
+            <span class="feature-icon" aria-hidden="true">◎</span>
+            <h3>Competitions</h3>
+            <p>Explore practice challenges and prepare an entry for a sample event.</p>
+            <span class="feature-link">Explore competitions</span>
+          </a>
+        </div>
+      </section>
+      <section class="landing-cta wrap" aria-labelledby="landing-cta-title">
+        <div>
+          <h2 id="landing-cta-title">Bring the instrument you were told to leave behind.</h2>
+          <p>Choose what you play and the time you have to practise this week.</p>
+        </div>
+        <a class="button button-primary" href="#/practice?plan=1">Build my plan</a>
+      </section>
+    </main>
+    <footer class="site-footer">
+      <div class="wrap footer-inner">
+        <div class="footer-brand">
+          <a class="brand" href="#top" aria-label="MakuMusica home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Maku<span class="brand-second">Musica</span></span></a>
+          <p>A multi-instrument practice studio and a way into the working scene.</p>
+        </div>
+        <nav class="footer-nav" aria-label="Footer navigation">
+          <a href="#philosophy">Philosophy</a>
+          <a href="#studio">The studio</a>
+          <a href="#careers">Careers</a>
+          <a href="#gigs">Gigs</a>
+          <a href="#community">Community</a>
+          <a href="#top">Back to top</a>
+          <a href="#/account">Account</a>
+          <a href="https://makumusica.base44.app/login">Original studio sign-in</a>
+        </nav>
+      </div>
+    </footer>
+  </div>
+  <div id="studio-app" class="studio" hidden>
+    <header class="studio-header">
+      <a class="brand" href="#top" aria-label="MakuMusica home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Maku<span class="brand-second">Musica</span></span></a>
+      <span class="workspace-label">Practice Studio</span>
+      <div class="header-actions">
+        <button class="skin-trigger" type="button" data-open-skins aria-haspopup="dialog"><span class="skin-trigger-icon" aria-hidden="true"></span>Skins</button>
+        <a class="studio-home" href="#/account" data-account-link>Account</a>
+        <a class="studio-home" href="#top">Home</a>
+      </div>
+    </header>
+    <div class="studio-frame">
+      <aside class="studio-sidebar">
+        <nav class="studio-nav" aria-label="Studio navigation">
+          <a href="#/practice" data-view="practice"><span aria-hidden="true">♩</span>Practice</a>
+          <a href="#/library" data-view="library"><span aria-hidden="true">≡</span>Library</a>
+          <a href="#/gigs" data-view="gigs"><span aria-hidden="true">⌖</span>Gigs</a>
+          <a href="#/community" data-view="community"><span aria-hidden="true">◎</span>Community</a>
+        </nav>
+        <p class="local-note"><span aria-hidden="true"></span> Practice and drafts save on this device.</p>
+      </aside>
+      <main id="studio-main" class="studio-main" tabindex="-1">
+        <div id="studio-panel"></div>
+      </main>
+    </div>
+  </div>
+  <dialog class="skin-dialog" aria-labelledby="skin-title" aria-describedby="skin-description">
+    <form class="skin-form">
+      <header class="skin-heading">
+        <div>
+          <h2 id="skin-title">Pick your visual flavour</h2>
+          <p id="skin-description">Preview a skin and save your favourite for this browser.</p>
+        </div>
+        <button class="skin-close" type="button" data-cancel-skin aria-label="Close skin picker">×</button>
+      </header>
+      <fieldset class="skin-options">
+        <legend class="skin-sr-only">Studio skins</legend>
+        <label class="skin-option">
+          <input type="radio" name="skin" value="backstage" checked>
+          <span class="skin-card">
+            <span class="skin-sample" data-skin="backstage" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span class="skin-option-name">Backstage</span>
+            <span class="skin-option-tone">Charcoal &amp; lime</span>
+          </span>
+        </label>
+        <label class="skin-option">
+          <input type="radio" name="skin" value="blue-note">
+          <span class="skin-card">
+            <span class="skin-sample" data-skin="blue-note" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span class="skin-option-name">Blue Note</span>
+            <span class="skin-option-tone">Indigo &amp; periwinkle</span>
+          </span>
+        </label>
+        <label class="skin-option">
+          <input type="radio" name="skin" value="after-hours">
+          <span class="skin-card">
+            <span class="skin-sample" data-skin="after-hours" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span class="skin-option-name">After Hours</span>
+            <span class="skin-option-tone">Plum &amp; rose</span>
+          </span>
+        </label>
+        <label class="skin-option">
+          <input type="radio" name="skin" value="tape">
+          <span class="skin-card">
+            <span class="skin-sample" data-skin="tape" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span class="skin-option-name">Analog Tape</span>
+            <span class="skin-option-tone">Walnut &amp; amber</span>
+          </span>
+        </label>
+        <label class="skin-option">
+          <input type="radio" name="skin" value="daylight">
+          <span class="skin-card">
+            <span class="skin-sample" data-skin="daylight" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span class="skin-option-name">Daylight</span>
+            <span class="skin-option-tone">Paper &amp; olive</span>
+          </span>
+        </label>
+      </fieldset>
+      <div class="skin-actions">
+        <button class="button button-outline" type="button" data-cancel-skin>Cancel</button>
+        <button class="button button-primary" type="submit">Save skin</button>
+      </div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <noscript><p class="no-script">Enable JavaScript to use the practice planner, library, and demo community.</p></noscript>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a71426184ce2c931',t:'MTc5ODQ5ODQ4Nw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a71426184ce2c931',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>

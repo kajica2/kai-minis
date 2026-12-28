@@ -1,0 +1,758 @@
+import { titleEditor } from './titles.js';
+import { exportMp4, mp4Type } from './mp4.js?v=5';
+import { fullClip, trim, fadePoints, formatTime, gainAt, scheduleGain } from './clip.js';
+import { clipControls } from './clip-controls.js?v=4';
+
+const $ = (selector) => document.querySelector(selector);
+const formats = {
+  vertical: { ratio: '9:16', width: 1080, height: 1920 },
+  square: { ratio: '1:1', width: 1080, height: 1080 },
+  horizontal: { ratio: '16:9', width: 1920, height: 1080 },
+};
+const assets = {
+  audio: ['Nocni-signal.mp3', 'Noćni signal.mp3', 'Audio zapis se ne može otvoriti. Probaj MP3 ili WAV.'],
+  image: ['Nocni-signal.webp', 'Noćni signal.webp', 'Slika se ne može otvoriti. Probaj PNG, JPG ili WebP.'],
+  video: ['Ljubicasti-horizont.mp4', 'Ljubičasti horizont.mp4', 'Video se ne može otvoriti. Probaj MP4 (H.264) ili WebM.'],
+};
+const slots = Object.fromEntries(Object.keys(assets).map((kind) => {
+  const card = $(`[data-kind="${kind}"]`);
+  const caption = card.querySelector('.file-name');
+  const error = document.createElement('p');
+  error.className = 'media-error';
+  error.setAttribute('role', 'status');
+  error.hidden = true;
+  card.after(error);
+  return [kind, {
+    card, caption, error,
+    formats: caption.textContent,
+    input: card.querySelector('input'),
+    pick: card.querySelector('.pick-file'),
+    remove: card.querySelector('.remove-file'),
+    current: null,
+    pending: null,
+    dragDepth: 0,
+  }];
+}));
+const stage = $('#stage');
+const frame = $('#frame');
+const canvas = $('#wave-canvas');
+const graph = canvas.getContext('2d');
+const colors = getComputedStyle(document.documentElement);
+const playedColor = colors.getPropertyValue('--accent').trim();
+const upcomingColor = colors.getPropertyValue('--upcoming').trim();
+const play = $('#play');
+const icon = $('#play-icon');
+const restart = $('#restart');
+const loop = $('#loop-clip');
+const seek = $('#seek');
+const startTime = $('#current-time');
+const durationText = $('#duration');
+const intensity = $('#intensity');
+const intensityText = $('#intensity-value');
+const demo = $('#demo');
+const full = $('#fullscreen');
+const exitFull = $('#exit-fullscreen');
+const waveHint = $('#wave-hint');
+const editor = $('#editor');
+const formatButtons = document.querySelectorAll('[data-format]');
+const exportButton = $('#export');
+const exportPanel = $('#export-panel');
+const exportStatus = $('#export-status');
+const exportProgress = $('#export-progress');
+const download = $('#download-mp4');
+const cancelExport = $('#cancel-export');
+let audioContext;
+let tick = 0;
+let waitingForAudio = false;
+let dimensions = { width: 0, height: 0, scale: 1 };
+let wavePath;
+let format = formats.vertical;
+let exportRequest;
+let downloadUrl;
+const controls = clipControls(changeClip);
+
+function caption(slot, text) {
+  slot.caption.textContent = text;
+  slot.caption.title = text;
+}
+
+function mediaError(slot, message = '') {
+  slot.error.hidden = !message;
+  slot.error.textContent = message;
+}
+
+function metadata(element, eventName, source, signal) {
+  return new Promise((resolve, reject) => {
+    const finish = (success) => {
+      clearTimeout(timeout);
+      element.removeEventListener(eventName, ready);
+      element.removeEventListener('error', fail);
+      signal.removeEventListener('abort', fail);
+      if (success) resolve();
+      else reject(new Error('Media could not load'));
+    };
+    const ready = () => finish(true);
+    const fail = () => finish(false);
+    const timeout = setTimeout(fail, 12_000);
+    element.addEventListener(eventName, ready);
+    element.addEventListener('error', fail);
+    signal.addEventListener('abort', fail);
+    element.src = source;
+  });
+}
+
+function dispose(source) {
+  if (!source) return;
+  const { element } = source;
+  if (element instanceof HTMLMediaElement) element.pause();
+  source.inputNode?.disconnect();
+  source.gain?.disconnect();
+  element.removeAttribute('src');
+  if (element instanceof HTMLMediaElement) element.load();
+  element.remove();
+  if (source.file) URL.revokeObjectURL(source.url);
+}
+
+async function loadMedia(kind, file = null) {
+  const slot = slots[kind];
+  const [demoFile, demoLabel, error] = assets[kind];
+  slot.pending?.abort();
+  const request = new AbortController();
+  slot.pending = request;
+  caption(slot, 'Učitavanje…');
+  mediaError(slot);
+  slot.card.setAttribute('aria-busy', 'true');
+  exportButton.disabled = true;
+
+  const element = document.createElement(kind === 'image' ? 'img' : kind);
+  const url = file ? URL.createObjectURL(file) : `./demo/${demoFile}`;
+  const source = { element, file, url, name: file?.name || demoLabel, analysis: null, analyzing: false };
+  if (kind === 'image') {
+    element.alt = '';
+    element.draggable = false;
+  } else {
+    element.preload = kind === 'video' ? 'auto' : 'metadata';
+    if (kind === 'video') {
+      element.defaultMuted = true;
+      element.muted = true;
+      element.loop = true;
+      element.playsInline = true;
+      element.setAttribute('aria-hidden', 'true');
+    }
+  }
+
+  try {
+    await metadata(element, kind === 'image' ? 'load' : 'loadedmetadata', url, request.signal);
+    if (slot.pending !== request) {
+      dispose(source);
+      return;
+    }
+    if (kind !== 'image' && !(Number.isFinite(element.duration) && element.duration > 0)) {
+      throw new Error('No finite media duration');
+    }
+    if (kind === 'video' && !element.videoWidth) throw new Error('No video track');
+  } catch {
+    dispose(source);
+    if (slot.pending !== request) return;
+    mediaError(slot, error);
+    caption(slot, slot.current?.name ?? slot.formats);
+    return;
+  } finally {
+    if (slot.pending === request) {
+      slot.pending = null;
+      slot.card.removeAttribute('aria-busy');
+      update();
+    }
+  }
+
+  const previous = slot.current;
+  slot.current = source;
+  invalidateExport();
+  dispose(previous);
+  caption(slot, source.name);
+  slot.remove.hidden = false;
+
+  if (kind === 'audio') {
+    source.clip = fullClip(element.duration);
+    loop.setAttribute('aria-pressed', 'false');
+    controls.setClip(source.clip);
+    element.hidden = true;
+    document.body.append(element);
+    installAudioEvents(source);
+    analyze(source);
+  } else {
+    $(kind === 'video' ? '#background' : '#foreground').replaceChildren(element);
+    element.addEventListener('error', () => {
+      if (slot.current === source) mediaError(slot, error);
+    });
+  }
+  syncVideo(true);
+  update();
+}
+
+function removeMedia(kind) {
+  const slot = slots[kind];
+  slot.pending?.abort();
+  slot.pending = null;
+  slot.card.removeAttribute('aria-busy');
+  const previous = slot.current;
+  slot.current = null;
+  invalidateExport();
+  dispose(previous);
+  caption(slot, slot.formats);
+  mediaError(slot);
+  slot.remove.hidden = true;
+  slot.pick.focus();
+  if (kind === 'audio') {
+    controls.setClip(null);
+    loop.setAttribute('aria-pressed', 'false');
+    waitingForAudio = false;
+    rebuildWave();
+    syncVideo(true);
+  }
+  update();
+}
+
+function installAudioEvents(source) {
+  const { element } = source;
+  waitingForAudio = false;
+  element.addEventListener('durationchange', () => {
+    if (slots.audio.current !== source || !Number.isFinite(element.duration) || element.duration <= 0) return;
+    const { clip } = source;
+    if (clip.duration === element.duration) return;
+    const next = { ...clip, duration: element.duration, start: Math.min(clip.start, Math.max(0, element.duration - .1)) };
+    source.clip = trim(next, 'end', clip.end === clip.duration ? element.duration : clip.end);
+    controls.setClip(source.clip);
+    refreshGain(source);
+    update();
+  });
+  element.addEventListener('timeupdate', () => {
+    if (slots.audio.current === source && playing(element)) finishSelection(source);
+  });
+  for (const name of ['playing', 'waiting', 'pause', 'ended', 'seeking', 'seeked', 'error']) {
+    element.addEventListener(name, () => {
+      if (slots.audio.current !== source) return;
+      if (name === 'playing') waitingForAudio = false;
+      if (name === 'waiting') waitingForAudio = true;
+      if (name === 'error') mediaError(slots.audio, assets.audio[2]);
+      if (name === 'ended' && element.ended) finishSelection(source);
+      if (name === 'playing' || name === 'seeked') refreshGain(source);
+      syncVideo(name === 'playing' || name === 'seeking' || name === 'seeked');
+      update();
+    });
+  }
+}
+
+async function analyze(source) {
+  source.analyzing = true;
+  rebuildWave();
+
+  try {
+    const Decoder = window.AudioContext || window.webkitAudioContext;
+    audioContext ??= new Decoder();
+    const bytes = source.file ? await source.file.arrayBuffer() : await fetch(source.url).then((response) => {
+      if (!response.ok) throw new Error('Demo audio is unavailable');
+      return response.arrayBuffer();
+    });
+    if (slots.audio.current !== source) return;
+    const buffer = await audioContext.decodeAudioData(bytes);
+    if (slots.audio.current !== source) return;
+    source.analysis = measureAudio(buffer);
+    source.buffer = buffer;
+  } catch {
+    // Media playback can still work if the Web Audio decoder rejects the format.
+  } finally {
+    source.analyzing = false;
+    if (slots.audio.current === source) {
+      rebuildWave();
+      update();
+    }
+  }
+}
+
+function measureAudio(buffer) {
+  const windowSize = Math.max(1, Math.round(buffer.sampleRate / 50));
+  const length = Math.ceil(buffer.length / windowSize);
+  const peaks = new Float32Array(length);
+  const levels = new Float32Array(length);
+  const channels = Array.from({ length: buffer.numberOfChannels }, (_, index) => buffer.getChannelData(index));
+  let peakMax = 0;
+  let levelMax = 0;
+  let level = 0;
+  for (let index = 0; index < length; index++) {
+    const start = index * windowSize;
+    const end = Math.min(buffer.length, start + windowSize);
+    let peak = 0;
+    let energy = 0;
+    for (const channel of channels) {
+      for (let sample = start; sample < end; sample += 3) {
+        const amplitude = Math.abs(channel[sample]);
+        peak = Math.max(peak, amplitude);
+        energy += amplitude * amplitude;
+      }
+    }
+    const rms = Math.sqrt(energy / (channels.length * Math.ceil((end - start) / 3)));
+    level += (rms - level) * (rms > level ? .72 : .28);
+    peaks[index] = peak;
+    levels[index] = level;
+    peakMax = Math.max(peak, peakMax);
+    levelMax = Math.max(level, levelMax);
+  }
+  return { peaks, levels, peakMax, levelMax, rate: buffer.sampleRate / windowSize };
+}
+
+function rebuildWave() {
+  const source = slots.audio.current;
+  const analysis = source?.analysis;
+  waveHint.hidden = Boolean(analysis);
+  if (!source) waveHint.textContent = 'Dodaj audio zapis za prikaz talasa';
+  else if (source.analyzing) waveHint.textContent = 'Analiza audio zapisa…';
+  else waveHint.textContent = 'Talas nije dostupan za ovaj format. Probaj MP3 ili WAV.';
+
+  wavePath = null;
+  const { width, height } = dimensions;
+  if (!analysis || width <= 0 || height <= 0) return;
+
+  const { peaks, peakMax } = analysis;
+  const bars = Math.max(1, Math.floor(width / 4));
+  wavePath = new Path2D();
+  for (let bar = 0; bar < bars; bar++) {
+    const first = Math.floor(bar * peaks.length / bars);
+    const last = Math.max(first + 1, Math.floor((bar + 1) * peaks.length / bars));
+    let peak = 0;
+    for (let index = first; index < last; index++) peak = Math.max(peak, peaks[index]);
+    const percentage = peakMax > 0 ? Math.pow(peak / peakMax, .64) : 0;
+    const size = Math.max(2, percentage * (height - 15));
+    wavePath.rect((bar + .5) * width / bars - 1, (height - size) / 2, 2, size);
+  }
+}
+
+function paint(time, clip) {
+  const { width, height, scale } = dimensions;
+  if (!graph || !width || !height) return;
+  graph.setTransform(scale, 0, 0, scale, 0, 0);
+  graph.clearRect(0, 0, width, height);
+  graph.fillStyle = '#2c2a36';
+  for (let i = 1; i < 8; i++) graph.fillRect(Math.floor(width * i / 8), 0, 1, height);
+
+  if (!clip) return;
+  const x = seconds => seconds * width / clip.duration;
+  const left = x(clip.start);
+  const right = x(clip.end);
+  const position = x(time);
+  graph.fillStyle = '#a497e80c';
+  graph.fillRect(left, 0, right - left, height);
+  if (wavePath) {
+    graph.fillStyle = upcomingColor;
+    graph.fill(wavePath);
+    graph.save();
+    graph.beginPath();
+    graph.rect(left, 0, position - left, height);
+    graph.clip();
+    graph.fillStyle = playedColor;
+    graph.fill(wavePath);
+    graph.restore();
+  }
+  graph.fillStyle = '#101015c4';
+  graph.fillRect(0, 0, left, height);
+  graph.fillRect(right, 0, width - right, height);
+  if (clip.fadeIn || clip.fadeOut) {
+    const { riseEnd, fallStart, peak } = fadePoints(clip);
+    const top = height - 3 - peak * (height - 6);
+    graph.beginPath();
+    graph.moveTo(left, clip.fadeIn ? height - 3 : top);
+    graph.lineTo(x(riseEnd), top);
+    graph.lineTo(x(fallStart), top);
+    graph.lineTo(right, clip.fadeOut ? height - 3 : top);
+    graph.strokeStyle = playedColor;
+    graph.lineWidth = 1.6;
+    graph.stroke();
+    graph.lineTo(right, 0);
+    graph.lineTo(left, 0);
+    graph.fillStyle = '#101015a6';
+    graph.fill();
+  }
+  graph.fillStyle = '#fff';
+  graph.fillRect(Math.min(width - 1, Math.floor(position)), 0, 1.5, height);
+}
+
+function motionAt(time, analysis, strengthPercent) {
+  if (!analysis?.levelMax || !strengthPercent) return { lift: 0, zoom: 1, tilt: 0 };
+  const index = Math.min(analysis.levels.length - 1, Math.floor(time * analysis.rate));
+  const strength = strengthPercent / 100 * analysis.levels[index] / analysis.levelMax;
+  return { lift: -3.5 * strength, zoom: 1 + .24 * strength, tilt: 2.7 * strength * Math.sin(time * 2.4) };
+}
+
+const titles = titleEditor(() => { invalidateExport(); update(); });
+function sound(time, source) {
+  if (!source?.analysis?.levelMax) return 0;
+  const { levels, rate, levelMax } = source.analysis;
+  return levels[Math.min(levels.length - 1, Math.floor(time * rate))] / levelMax * gainAt(source.clip, time);
+}
+
+function updateMotion(time, source) {
+  titles.preview(format, sound(time, source));
+  if (!slots.image.current) {
+    frame.style.removeProperty('--motion');
+    return;
+  }
+  const strength = source ? Number(intensity.value) * gainAt(source.clip, time) : 0;
+  const { lift, zoom, tilt } = motionAt(time, source?.analysis, strength);
+  if (zoom === 1) frame.style.removeProperty('--motion');
+  else frame.style.setProperty('--motion', `translateY(${lift.toFixed(2)}%) scale(${zoom.toFixed(4)}) rotate(${tilt.toFixed(2)}deg)`);
+}
+
+function playing(audio) {
+  return Boolean(audio && !audio.paused && !audio.ended && !audio.error);
+}
+
+function syncVideo(force = false) {
+  const audio = slots.audio.current?.element;
+  const video = slots.video.current?.element;
+  if (!video) return;
+  const active = playing(audio) && !waitingForAudio && !audio.seeking;
+  const position = audio ? Math.max(0, audio.currentTime - slots.audio.current.clip.start) % video.duration : 0;
+  const difference = Math.abs(position - video.currentTime);
+  if ((force && difference > .025) || (active && !video.seeking && difference > .27)) {
+    video.currentTime = position;
+  }
+  if (!active && !video.paused) video.pause();
+  if (active && video.paused) video.play().catch(() => {});
+}
+
+function update() {
+  const source = slots.audio.current;
+  const audio = source?.element;
+  const hasAudio = Boolean(audio && !audio.error);
+  const isPlaying = playing(audio);
+  const clip = source?.clip;
+  const duration = clip ? clip.end - clip.start : 0;
+  const time = clip ? Math.max(clip.start, Math.min(audio.currentTime, clip.end)) : 0;
+  const elapsed = time - (clip?.start ?? 0);
+  const label = isPlaying ? 'Pauziraj' : 'Pusti';
+  if (play.getAttribute('aria-label') !== label) {
+    play.setAttribute('aria-label', label);
+    play.title = `${label} (razmaknica)`;
+    icon.setAttribute('href', isPlaying ? '#pause' : '#triangle');
+  }
+  const hasVisual = Boolean(slots.video.current || slots.image.current || titles.visible());
+  $('#frame-empty').hidden = hasVisual;
+  const preparingMedia = source?.analyzing || Object.values(slots).some((slot) => slot.pending);
+  exportButton.disabled = !hasAudio || !hasVisual || Boolean(exportRequest) || preparingMedia;
+  play.disabled = restart.disabled = seek.disabled = loop.disabled = !hasAudio;
+  seek.max = duration;
+  seek.value = elapsed;
+  const timeLabel = formatTime(elapsed);
+  if (startTime.textContent !== timeLabel) startTime.textContent = timeLabel;
+  const totalLabel = formatTime(duration);
+  if (durationText.textContent !== totalLabel) durationText.textContent = totalLabel;
+  if (seek.getAttribute('aria-valuetext') !== timeLabel) seek.setAttribute('aria-valuetext', timeLabel);
+  if (hasAudio && !source.gain) audio.volume = gainAt(clip, time);
+  paint(time, clip);
+  updateMotion(time, source);
+  if (isPlaying && !tick) {
+    tick = requestAnimationFrame(() => {
+      tick = 0;
+      if (playing(source.element) && slots.audio.current === source) finishSelection(source);
+      syncVideo();
+      update();
+    });
+  }
+  if (!isPlaying && tick) {
+    cancelAnimationFrame(tick);
+    tick = 0;
+  }
+}
+
+function seekTo(position) {
+  const source = slots.audio.current;
+  if (!source || !Number.isFinite(position)) return;
+  const { element: audio, clip } = source;
+  audio.currentTime = Math.max(clip.start, Math.min(clip.end, clip.start + position));
+  refreshGain(source);
+  syncVideo(true);
+  update();
+}
+
+function changeClip(clip, rewind) {
+  const source = slots.audio.current;
+  source.clip = clip;
+  invalidateExport();
+  if (rewind) {
+    source.element.pause();
+    seekTo(0);
+  } else {
+    refreshGain(source);
+    update();
+  }
+}
+
+function refreshGain(source) {
+  if (source.gain) scheduleGain(source.gain, source.clip, Math.max(source.clip.start, source.element.currentTime));
+}
+
+function finishSelection({ element: audio, clip }) {
+  if (audio.seeking || (!audio.ended && audio.currentTime < clip.end) || exportRequest) return;
+  if (loop.getAttribute('aria-pressed') === 'true') {
+    seekTo(0);
+    if (audio.paused) togglePlayback();
+  } else {
+    audio.pause();
+    if (audio.currentTime > clip.end) audio.currentTime = clip.end;
+    syncVideo(true);
+    update();
+  }
+}
+
+async function togglePlayback() {
+  const source = slots.audio.current;
+  if (!source) return;
+  const { element: audio, clip } = source;
+  if (playing(audio)) {
+    audio.pause();
+    return;
+  }
+  try {
+    if (audio.ended || audio.currentTime >= clip.end - .0005 || audio.currentTime < clip.start) seekTo(0);
+    if (audioContext?.createMediaElementSource && !source.gain) {
+      const gain = audioContext.createGain();
+      source.inputNode = audioContext.createMediaElementSource(audio);
+      source.inputNode.connect(gain).connect(audioContext.destination);
+      source.gain = gain;
+      audio.volume = 1;
+    }
+    if (source.gain) {
+      if (audioContext.state !== 'running') await audioContext.resume();
+      if (slots.audio.current !== source || exportRequest) return;
+      refreshGain(source);
+    }
+    await audio.play();
+    update();
+  } catch (error) {
+    if (slots.audio.current?.element === audio && error.name !== 'AbortError') {
+      mediaError(slots.audio, 'Reprodukcija nije pokrenuta. Probaj ponovo ili izaberi drugi audio zapis.');
+    }
+  }
+}
+
+async function loadDemo() {
+  demo.disabled = true;
+  try {
+    await Promise.all(Object.keys(slots).map((kind) => loadMedia(kind)));
+  } finally {
+    demo.disabled = Boolean(exportRequest);
+  }
+}
+
+function setFormat(button) {
+  invalidateExport();
+  format = formats[button.dataset.format];
+  update();
+  frame.style.setProperty('--ratio', format.width / format.height);
+  frame.setAttribute('aria-label', `Prikaz kompozicije ${format.ratio}`);
+  for (const option of formatButtons) option.setAttribute('aria-pressed', String(option === button));
+}
+
+function exportMessage(message, error = false) {
+  exportPanel.hidden = false;
+  exportStatus.textContent = message;
+  exportStatus.classList.toggle('is-error', error);
+}
+
+function clearDownload() {
+  if (downloadUrl) URL.revokeObjectURL(downloadUrl);
+  downloadUrl = undefined;
+  download.hidden = true;
+  download.removeAttribute('href');
+}
+
+function invalidateExport() {
+  if (exportRequest || exportPanel.hidden) return;
+  clearDownload();
+  exportPanel.hidden = true;
+}
+
+async function startExport() {
+  const source = slots.audio.current;
+  const video = slots.video.current;
+  const image = slots.image.current?.element;
+  if (exportRequest || !source || (!image && !video && !titles.visible())) return;
+
+  clearDownload();
+  const mimeType = mp4Type();
+  if (!mimeType && !(source.buffer && window.VideoEncoder)) {
+    exportMessage('Ovaj pregledač ne podržava MP4 izvoz. Otvori BeatCanvas u ažuriranom Chrome-u ili Edge-u.', true);
+    return;
+  }
+
+  const size = format;
+  const level = Number(intensity.value);
+  const clip = source.clip;
+  const request = new AbortController();
+  exportRequest = request;
+  demo.disabled = true;
+  editor.inert = true;
+  source.element.pause();
+  syncVideo();
+  exportProgress.value = 0;
+  exportProgress.hidden = false;
+  cancelExport.hidden = false;
+  exportMessage(`Izvoz ${size.ratio} u toku. Ostavi ovu karticu otvorenu.`);
+  cancelExport.focus();
+  update();
+
+  const visibility = () => {
+    if (document.hidden) request.abort(new DOMException('Page hidden', 'InvalidStateError'));
+  };
+  document.addEventListener('visibilitychange', visibility);
+  try {
+    const blob = await exportMp4({
+      size,
+      mimeType,
+      audioUrl: source.url,
+      audioBuffer: source.buffer,
+      clip,
+      videoUrl: video?.url,
+      videoFile: video?.file,
+      image,
+      drawTitles: (ctx, time) => titles.draw(ctx, size, sound(time, source)),
+      motion: (time) => motionAt(time, source.analysis, level * gainAt(clip, time)),
+      signal: request.signal,
+      progress: (value) => { exportProgress.value = value; },
+      onFinalize: () => exportMessage('Završavam MP4 sa zvukom.'),
+    });
+    request.signal.throwIfAborted();
+    const name = source.name.replace(/\.[^.]*$/, '').replace(/[<>:"/\\|?*]/g, '-').slice(0, 100);
+    downloadUrl = URL.createObjectURL(blob);
+    download.href = downloadUrl;
+    download.download = `${name || 'BeatCanvas'}-${size.ratio.replace(':', 'x')}.mp4`;
+    download.hidden = false;
+    exportMessage(`MP4 je spreman · ${formatTime(clip.end - clip.start)} · ${size.ratio} · ${size.width} × ${size.height}`);
+    download.focus();
+  } catch (error) {
+    if (request.signal.reason?.name === 'AbortError') exportMessage('Izvoz je otkazan.');
+    else if (request.signal.reason?.name === 'InvalidStateError') {
+      exportMessage('Izvoz je prekinut. Drži ovu karticu otvorenu i pokreni izvoz ponovo.', true);
+    } else {
+      exportMessage('MP4 izvoz nije uspeo. Proveri da li se mediji reprodukuju i probaj ponovo.', true);
+    }
+  } finally {
+    exportRequest = undefined;
+    exportProgress.hidden = true;
+    cancelExport.hidden = true;
+    editor.inert = false;
+    demo.disabled = false;
+    document.removeEventListener('visibilitychange', visibility);
+    update();
+    if (download.hidden) exportButton.focus();
+  }
+}
+
+function fullscreenState() {
+  const open = document.fullscreenElement === stage || stage.classList.contains('full-view');
+  exitFull.hidden = !open;
+  if (open) exitFull.focus();
+  else full.focus();
+}
+
+full.addEventListener('click', async () => {
+  try {
+    await stage.requestFullscreen();
+  } catch {
+    stage.classList.add('full-view');
+    fullscreenState();
+  }
+});
+exitFull.addEventListener('click', () => {
+  if (document.fullscreenElement === stage) {
+    document.exitFullscreen().catch(() => {});
+  } else {
+    stage.classList.remove('full-view');
+    fullscreenState();
+  }
+});
+document.addEventListener('fullscreenchange', fullscreenState);
+
+for (const [kind, slot] of Object.entries(slots)) {
+  slot.pick.addEventListener('click', () => slot.input.click());
+  slot.remove.addEventListener('click', () => removeMedia(kind));
+  slot.input.addEventListener('change', () => {
+    const [file] = slot.input.files;
+    if (file) loadMedia(kind, file);
+    slot.input.value = '';
+  });
+  slot.card.addEventListener('dragenter', (event) => {
+    if (!event.dataTransfer.types.includes('Files')) return;
+    event.preventDefault();
+    slot.dragDepth++;
+    slot.card.classList.add('is-over');
+  });
+  slot.card.addEventListener('dragover', (event) => {
+    if (!event.dataTransfer.types.includes('Files')) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+  });
+  slot.card.addEventListener('dragleave', () => {
+    slot.dragDepth = Math.max(0, slot.dragDepth - 1);
+    if (!slot.dragDepth) slot.card.classList.remove('is-over');
+  });
+  slot.card.addEventListener('drop', (event) => {
+    event.preventDefault();
+    slot.dragDepth = 0;
+    slot.card.classList.remove('is-over');
+    const [file] = event.dataTransfer.files;
+    if (file) loadMedia(kind, file);
+  });
+}
+for (const eventName of ['dragover', 'drop']) {
+  window.addEventListener(eventName, (event) => {
+    if (event.dataTransfer.types.includes('Files')) event.preventDefault();
+  });
+}
+play.addEventListener('click', togglePlayback);
+restart.addEventListener('click', () => seekTo(0));
+loop.addEventListener('click', () => {
+  loop.setAttribute('aria-pressed', String(loop.getAttribute('aria-pressed') !== 'true'));
+});
+seek.addEventListener('input', () => seekTo(seek.valueAsNumber));
+seek.addEventListener('keydown', (event) => {
+  const offsets = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 };
+  if (!Object.hasOwn(offsets, event.key)) return;
+  event.preventDefault();
+  seekTo(seek.valueAsNumber + offsets[event.key]);
+});
+intensity.addEventListener('input', () => {
+  invalidateExport();
+  const percent = `${intensity.value}%`;
+  intensityText.textContent = percent;
+  intensity.style.setProperty('--fill', percent);
+  intensity.setAttribute('aria-valuetext', percent);
+  update();
+});
+demo.addEventListener('click', loadDemo);
+for (const button of formatButtons) button.addEventListener('click', () => setFormat(button));
+exportButton.addEventListener('click', startExport);
+cancelExport.addEventListener('click', () => exportRequest?.abort());
+window.addEventListener('pagehide', (event) => {
+  if (!event.persisted) clearDownload();
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && stage.classList.contains('full-view')) exitFull.click();
+  if (exportRequest) return;
+  if (event.code !== 'Space' || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (event.target.closest('input, button, textarea, select, a, [contenteditable]') || play.disabled) return;
+  event.preventDefault();
+  togglePlayback();
+});
+new ResizeObserver(([entry]) => {
+  const { width, height } = entry.contentRect;
+  const scale = Math.min(devicePixelRatio || 1, 3);
+  dimensions = { width, height, scale };
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  rebuildWave();
+  update();
+}).observe(canvas);
+
+intensity.setAttribute('aria-valuetext', '35%');
+loadDemo();

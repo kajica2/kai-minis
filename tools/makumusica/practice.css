@@ -1,0 +1,489 @@
+.practice-panel,
+.practice-dialog {
+  --practice-ink: var(--ink, CanvasText);
+  --practice-muted: var(--muted, GrayText);
+  --practice-panel: var(--panel, Canvas);
+  --practice-line: var(--line, color-mix(in srgb, currentColor 24%, transparent));
+  --practice-accent: var(--accent, AccentColor);
+  --practice-accent-ink: var(--accent-ink, AccentColorText);
+  --practice-background: var(--background, Canvas);
+  color: var(--practice-ink);
+}
+
+.practice-heading,
+.practice-drill-heading,
+.practice-session-actions,
+.practice-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.practice-heading {
+  align-items: end;
+  margin-bottom: 1.5rem;
+}
+
+.practice-heading h1,
+.practice-heading h2,
+.practice-drill-heading h3,
+.practice-panel h2,
+.practice-panel h3,
+.practice-panel h4,
+.practice-form h2 {
+  margin: 0;
+  color: var(--practice-ink);
+}
+
+.practice-heading h1,
+.practice-heading h2 {
+  font-size: clamp(1.65rem, 3vw, 2.4rem);
+  line-height: 1.1;
+}
+
+.practice-kicker {
+  margin: 0 0 .45rem;
+  color: var(--practice-accent);
+  font-size: .74rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.practice-context,
+.practice-drill-copy > p:last-child {
+  margin: .45rem 0 0;
+  color: var(--practice-muted);
+  font-size: .96rem;
+  line-height: 1.45;
+}
+
+.practice-button,
+.practice-day,
+.practice-instrument {
+  min-height: 2.55rem;
+  border: 1px solid var(--practice-line);
+  border-radius: .5rem;
+  background: transparent;
+  color: var(--practice-ink);
+  font: inherit;
+  font-size: .88rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.practice-button {
+  padding: .55rem .85rem;
+  white-space: nowrap;
+}
+
+.practice-button[disabled] {
+  opacity: .52;
+  cursor: default;
+}
+
+.practice-button:not([disabled]):hover,
+.practice-day:hover,
+.practice-instrument:hover {
+  border-color: var(--practice-accent);
+}
+
+.practice-button:focus-visible,
+.practice-day:focus-visible,
+.practice-instrument:focus-visible,
+.practice-panel input:focus-visible,
+.practice-panel select:focus-visible,
+.practice-form input:focus-visible,
+.practice-form select:focus-visible {
+  outline: 2px solid var(--practice-accent);
+  outline-offset: 3px;
+}
+
+.practice-button-primary {
+  border-color: var(--practice-accent);
+  background: var(--practice-accent);
+  color: var(--practice-accent-ink);
+}
+
+.practice-button-primary:not([disabled]):hover {
+  background: color-mix(in srgb, var(--practice-accent), var(--practice-ink) 10%);
+}
+
+.practice-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: .55rem;
+  margin-bottom: 1.55rem;
+}
+
+.practice-day {
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: .3rem;
+  min-height: 4.35rem;
+  padding: .5rem .75rem;
+  background: var(--practice-panel);
+  color: var(--practice-muted);
+  font-size: .78rem;
+}
+
+.practice-day strong {
+  color: var(--practice-ink);
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.practice-day[aria-pressed="true"],
+.practice-instrument[aria-pressed="true"],
+.practice-button[aria-pressed="true"] {
+  border-color: var(--practice-accent);
+  color: var(--practice-accent);
+}
+
+.practice-day[aria-pressed="true"] strong {
+  color: var(--practice-accent);
+}
+
+.practice-instruments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem;
+  margin-bottom: 1.4rem;
+}
+
+.practice-instrument {
+  min-height: 2.3rem;
+  padding: .4rem .75rem;
+  border-radius: 2rem;
+}
+
+.practice-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(15rem, 1fr);
+  align-items: start;
+  gap: clamp(1rem, 3vw, 1.6rem);
+}
+
+.practice-drill-heading {
+  margin-bottom: .75rem;
+}
+
+.practice-drill-heading > span,
+.practice-drill-action > span,
+.practice-history-row > span,
+.practice-clock > span {
+  color: var(--practice-muted);
+  font-size: .87rem;
+}
+
+.practice-drills {
+  display: grid;
+  gap: .6rem;
+}
+
+.practice-drill,
+.practice-session {
+  border: 1px solid var(--practice-line);
+  border-radius: .75rem;
+  background: var(--practice-panel);
+}
+
+.practice-drill {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 1rem;
+  gap: .6rem 1rem;
+}
+
+.practice-drill h4 {
+  font-size: 1.05rem;
+}
+
+.practice-drill-action {
+  display: grid;
+  justify-items: end;
+  gap: .4rem;
+}
+
+.practice-drill-action .practice-button {
+  min-height: 2.25rem;
+}
+
+.practice-session {
+  padding: 1.15rem;
+}
+
+.practice-session h2 {
+  font-size: 1.25rem;
+}
+
+.practice-clock {
+  display: flex;
+  align-items: baseline;
+  gap: .35rem;
+  margin: 1rem 0 .85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.practice-clock strong {
+  font-size: clamp(2.3rem, 5vw, 3.15rem);
+  font-weight: 550;
+  line-height: 1;
+  letter-spacing: -.06em;
+}
+
+.practice-session-actions {
+  justify-content: start;
+  gap: .5rem;
+  margin-bottom: .95rem;
+}
+
+.practice-tool {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: .6rem;
+  padding: .9rem 0;
+  border-top: 1px solid var(--practice-line);
+}
+
+.practice-tool h4 {
+  font-size: .96rem;
+}
+
+.practice-tool p {
+  margin: .25rem 0 0;
+  color: var(--practice-muted);
+  font-size: .84rem;
+}
+
+.practice-tool .practice-button {
+  min-height: 2.12rem;
+  padding: .3rem .55rem;
+}
+
+.practice-tool .practice-timing-state,
+.practice-tool .practice-timing-result {
+  grid-column: 1 / -1;
+}
+
+.practice-tool .practice-timing-result {
+  color: var(--practice-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.practice-tempo,
+.practice-beats {
+  grid-column: 1 / -1;
+}
+
+.practice-tempo span {
+  display: flex;
+  justify-content: space-between;
+  color: var(--practice-muted);
+  font-size: .84rem;
+}
+
+.practice-tempo output {
+  color: var(--practice-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.practice-tempo input {
+  display: block;
+  width: 100%;
+  margin: .25rem 0 0;
+  accent-color: var(--practice-accent);
+}
+
+.practice-beats {
+  display: flex;
+  gap: .35rem;
+}
+
+.practice-beats i {
+  width: .47rem;
+  height: .47rem;
+  border: 1px solid var(--practice-line);
+  border-radius: 50%;
+}
+
+.practice-beats .practice-beat-active {
+  border-color: var(--practice-accent);
+  background: var(--practice-accent);
+}
+
+.practice-ratings {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .6rem;
+  margin-bottom: .75rem;
+}
+
+.practice-ratings label,
+.practice-track label {
+  display: grid;
+  min-width: 0;
+  gap: .25rem;
+  color: var(--practice-muted);
+  font-size: .86rem;
+}
+
+.practice-ratings select,
+.practice-track select,
+.practice-track input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.35rem;
+  border: 1px solid var(--practice-line);
+  border-radius: .38rem;
+  background: var(--practice-background);
+  color: var(--practice-ink);
+  color-scheme: inherit;
+  font: inherit;
+}
+
+.practice-ratings select,
+.practice-track select {
+  appearance: none;
+  padding: .38rem 1.65rem .38rem .45rem;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--practice-muted) 50%),
+    linear-gradient(135deg, var(--practice-muted) 50%, transparent 50%);
+  background-position: calc(100% - .75rem) center, calc(100% - .49rem) center;
+  background-size: .28rem .28rem;
+  background-repeat: no-repeat;
+}
+
+.practice-track input {
+  padding: .38rem .45rem;
+}
+
+.practice-log {
+  width: 100%;
+}
+
+.practice-history {
+  margin-top: 1.4rem;
+}
+
+.practice-history h2 {
+  font-size: 1.2rem;
+}
+
+.practice-history-row {
+  display: grid;
+  gap: .22rem;
+  padding: .6rem 0;
+  border-bottom: 1px solid var(--practice-line);
+}
+
+.practice-history-row strong {
+  font-size: .94rem;
+}
+
+.practice-library-instructions {
+  margin-top: .85rem;
+  color: var(--practice-muted);
+  font-size: .87rem;
+  line-height: 1.45;
+}
+
+.practice-library-instructions p {
+  margin: 0;
+}
+
+.practice-library-instructions ol {
+  display: grid;
+  gap: .35rem;
+  margin: .5rem 0 0;
+  padding-left: 1rem;
+}
+
+.practice-dialog {
+  width: min(46rem, calc(100% - 1.4rem));
+  max-height: calc(100% - 1.4rem);
+  padding: clamp(1rem, 3vw, 1.65rem);
+  border: 1px solid var(--practice-line);
+  border-radius: .85rem;
+  background: var(--practice-background);
+  color: var(--practice-ink);
+  overflow: auto;
+}
+
+.practice-dialog::backdrop {
+  background: var(--overlay, color-mix(in srgb, Canvas 79%, transparent));
+}
+
+.practice-dialog .practice-heading {
+  align-items: start;
+}
+
+.practice-track {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, .65fr) auto;
+  align-items: end;
+  gap: .55rem;
+  min-width: 0;
+  margin: 0 0 .75rem;
+  padding: .65rem;
+  border: 1px solid var(--practice-line);
+  border-radius: .5rem;
+  background: var(--practice-panel);
+}
+
+.practice-track .practice-button {
+  min-height: 2.35rem;
+  padding: .44rem .6rem;
+}
+
+.practice-form-error {
+  margin: .5rem 0;
+  color: var(--danger, currentColor);
+}
+
+.practice-form-error:empty {
+  display: none;
+}
+
+.practice-form-actions {
+  margin-top: 1.2rem;
+}
+
+@media (max-width: 830px) {
+  .practice-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .practice-grid-library .practice-session {
+    grid-row: 1;
+  }
+}
+
+@media (max-width: 535px) {
+  .practice-days {
+    gap: .25rem;
+  }
+
+  .practice-day {
+    justify-items: center;
+    min-height: 3.6rem;
+    padding: .25rem .08rem;
+  }
+
+  .practice-heading {
+    align-items: start;
+  }
+
+  .practice-track {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .practice-track .practice-button {
+    justify-self: start;
+  }
+}
