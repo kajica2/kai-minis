@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08090d">
+<meta name="description" content="An interactive Three.js sculpture by Kai Djuric. Explore a faceted 3D character in arcade, painted, mesh and vertex views.">
+<title>Forma — Kai Djuric · Arcade Portrait</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cellipse cx='24' cy='24' rx='20' ry='11' transform='rotate(-35 24 24)' fill='none' stroke='%23ff552e' stroke-width='7'/%3E%3C/svg%3E">
+<style>/* CSS */</style>
+</head>
+<body>
+<main id="stage">
+<canvas id="air" aria-hidden="true"></canvas>
+<canvas id="surface" tabindex="0" aria-label="Interactive NURBS surface. Move to turn, drag to orbit, scroll to zoom. Arrow keys rotate. Space pauses the motion."></canvas>
+<canvas id="topology" aria-hidden="true"></canvas>
+<div id="chrome">
+<header>
+<div class="brand">
+<svg class="mark" viewBox="0 0 52 50" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"></svg>
+<b>FORMA</b><span>by Kai Djuric</span>
+</div>
+<div class="transport">
+<button class="toggle" role="switch" aria-checked="true" id="auto" aria-label="Auto camera"><span>Auto camera</span><i></i></button>
+<button class="round tip" id="pause" aria-label="Pause motion" data-tip="Pause · Space"><svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6.5 5h3.75v14H6.5zm7.25 0h3.75v14h-3.75z"/></svg></button>
+<button class="round tip" id="full" aria-label="Fullscreen" data-tip="Fullscreen · F"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5"/></svg></button>
+</div>
+</header>
+<footer>
+<div class="caption"><div class="kicker">Arcade portrait</div><h1 aria-live="polite" id="name">Kai</h1></div>
+<div class="tray">
+<div id="views" role="group" aria-label="Character display">
+<button aria-pressed="true"><svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M4 5h16v2h2v3h2v9h-5v-2h-3v-2H8v2H5v2H0v-9h2V7h2zm2 3v2H4v2h2v2h2v-2h2v-2H8V8zm9 3v2h2v-2zm3-3v2h2V8z"/></svg>Arcade</button>
+<button aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7z" fill="currentColor" opacity=".24"/><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/><path d="M3 7l9 5V22l-9-5z" fill="currentColor" stroke="none"/></svg>Painted</button>
+<button aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 2 22 9l-3 9-7 4-7-4-3-9zM2 9l10 5 10-5M5 18l7-4 7 4M12 2l-5 9 5 11 5-11z"/></svg>Mesh</button>
+<button aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"></svg>Vertices</button>
+</div>
+<div id="picker" hidden role="group" aria-label="Choose a primitive"></div>
+<div class="separator"></div>
+<button class="tip" id="adjust" aria-label="Surface controls" data-tip="Controls" aria-expanded="false" aria-controls="panel">
+<svg viewBox="0 0 24 24"><path d="M3 7h3m4 0h11M3 17h11m4 0h3"/><circle cx="8" cy="7" r="2.3"/><circle cx="16" cy="17" r="2.3"/></svg>
+</button>
+</div>
+<div class="hints">
+<span><svg viewBox="0 0 24 24"><path d="m4.2 3 15.3 7-6.5 2.5L10.4 19z"/></svg>Move to turn</span>
+<span><svg viewBox="0 0 24 24"><path d="M3 12h18M12 3v18m-3-15 3-3 3 3m0 12-3 3-3-3m-3-9-3 3 3 3m12-6 3 3-3 3"/></svg>Drag to rotate</span>
+</div>
+<div class="touchHint">Drag to rotate</div>
+</footer>
+<section id="panel" aria-label="Surface controls" hidden>
+<div class="panelHead"><strong>Controls</strong><button id="close" aria-label="Close controls"><svg viewBox="0 0 24 24"><path d="M6 6l12 12m0-12L6 18"/></svg></button></div>
+<div class="study"><label for="model">Model</label><select id="model"><option value="5">Kai</option><optgroup label="Surface studies"><option value="0">Torus</option><option value="1">Sphere</option><option value="2">Wave</option><option value="3">Knot</option><option value="4">Bloom</option></optgroup></select></div>
+<label><span id="response">Pointer strength</span> <output for="force"></output><input type="range" min="0" max="100" value="65" id="force"></label>
+<label><span id="act">Head movement</span> <output for="motion"></output><input type="range" min="0" max="100" value="50" id="motion"></label>
+<label>Camera speed <output for="speed"></output><input type="range" min="0" max="100" value="45" id="speed"></label>
+<button class="toggle" role="switch" aria-checked="false" id="mesh"><span>Show mesh</span><i></i></button>
+<button class="toggle" role="switch" aria-checked="true" id="shards"><span>Floating fragments</span><i></i></button>
+<div class="panelActions">
+<button id="reset"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 1 5M3 4v7h7"/></svg>Reset</button>
+<button id="capture"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="3.7"/></svg>Save PNG</button>
+</div>
+<button id="getModel"><svg viewBox="0 0 24 24"><path d="M3 14v6h18v-6M12 3v11m-4-4 4 4 4-4"/></svg>Download character (.glb)</button>
+<a id="offline" href="./forma.zip" download="Forma-Kai-Djuric.zip">Offline scene + source (.zip)</a>
+</section>
+</div>
+<button id="exit" aria-label="Exit fullscreen" hidden><svg viewBox="0 0 24 24"><path d="M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5"/></svg></button>
+<div id="status" role="status"></div>
+</main>
+<script>/* APP */</script>
+<!--
+/* NOTICES */
+-->
+</body></html>

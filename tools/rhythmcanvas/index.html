@@ -1,0 +1,297 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>RhythmCanvas 03 · Rhythm Echo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2efe5;color:#1c2824;font:15px system-ui}main{max-width:1230px;margin:auto;padding:22px 3%}header,nav,.row,.tools,footer{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header{justify-content:space-between;padding-bottom:18px;border-bottom:1px solid #bbbbae}strong{font-size:22px;letter-spacing:-1px}small,label,.tag{font:600 11px monospace;text-transform:uppercase;letter-spacing:1px}button,select,.file{cursor:pointer;font:600 14px system-ui;color:inherit;padding:9px 13px;border-radius:7px;border:1px solid #c7c7bb;background:transparent}button:hover,select:hover,.file:hover{background:#e2e2d6}button:disabled{opacity:.4;cursor:default}.on,#play{color:white;background:#1c302c;border-color:#1c302c}#play{background:#bd4223;border-color:#bd4223;min-width:92px}h1{font:normal clamp(34px,5vw,62px)/1 Georgia;margin:8px 0;letter-spacing:-.045em}p{line-height:1.5;margin:8px 0;color:#48524a}.tag{color:#a43e21}section{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:22px 0 16px;flex-wrap:wrap}article{background:#fffdf5;border:1px solid #d2d0c2;border-radius:14px;overflow:hidden;box-shadow:0 6px 24px #443a2110}.tools{padding:12px;border-bottom:1px solid #dddacd}#graph{display:block;width:100%;height:clamp(270px,39vh,470px);touch-action:none;cursor:crosshair;user-select:none}#layers{display:grid;grid-template-columns:repeat(7,1fr);gap:0}#layers button{border:0;border-top:1px solid #d6d4c9;border-radius:0;padding:13px 3px}#layers small{display:block;margin-bottom:5px;opacity:.72}.grow{flex:1}footer{margin:18px 0}#tip{max-width:780px;min-height:43px}#result{background:#e4e8d3;padding:13px;border-radius:8px;margin:12px 0}details{border-top:1px solid #c3c3b4;padding:13px 0}summary{cursor:pointer;font-weight:650}#voices button{border-radius:50%;padding:0;width:34px;height:34px;color:white;border:3px solid #fffdf5}#voices .on{outline:2px solid #21322e}input{accent-color:#bd4223} [hidden]{display:none!important}
+@media(max-width:740px){main{padding:12px}header{gap:12px}button,select,.file{font-size:12px;padding:8px}nav,.tools,.row{gap:5px}section{margin:15px 0}#layers{grid-template-columns:repeat(4,1fr)}#layers small{display:none}#graph{height:300px}.tools{padding:9px}#tip{font-size:14px}#layers button{padding:12px 1px}footer{margin:10px 0}.grow{display:none}}
+#pad{width:100%;height:100px;border:0;border-radius:0;background:#203732;color:white;font-size:25px;touch-action:none;user-select:none}#pad.live{background:#bf4324}#feedback:not(:empty){margin-top:14px;background:#dde8d8;padding:16px;font-weight:650;border-radius:8px}#lab .tools{justify-content:space-between}#lab article{margin-top:18px}@media(max-width:540px){#modes{display:grid;grid-template-columns:1fr 1fr;width:100%}#lab .tools button{font-size:11px;padding:8px 5px}#lab .tools{font-size:12px}#pad{height:80px}}button.on:hover{background:#284d42}#play:hover{background:#a83920}</style>
+<main><a style="display:inline-block;color:#245344;margin-bottom:20px;font:bold 15px Arial;text-decoration:none" href="https://learn-music-with-kai.tamepapaya1.chatgpt.site/#practice">← Learn Music with Kai</a><header><strong><span style="color:#c44723">◒</span> RhythmCanvas <small> / 03</small></strong><nav id=modes></nav></header>
+<div id="lab" hidden>
+<section><div><div class=tag>04 / Pulse training · 2 bars</div><h1>Echo the rhythm.</h1></div><div class=row><select id=pattern aria-label="Choose rhythm"></select><select id=tempo aria-label="Practice tempo"></select></div></section>
+<p>Listen for two bars. Count four clicks, then tap the orange rhythm on the pad or press <b>Space</b>.</p>
+<article><div class=tools><b id=phase role=status>Ready</b><span class=grow></span><button id=hide>Hide during echo</button><button id=start class=on>▶︎ Start</button></div>
+<svg id=timeline style="display:block;width:100%;height:192px" aria-label="Orange target and teal tap timeline"></svg>
+<button id=pad>Tap <small> / Space</small></button></article>
+<div id=feedback role=status></div>
+<footer><button id=advance>Next rhythm →</button><button id=transfer disabled>Edit my taps</button><small id=best></small></footer>
+<details><summary>How timing is measured</summary><p>Each orange circle is a hit. The high click keeps quarter notes. Teal marks show your taps. A line connects each match. A tap within one fifth of a beat counts as a hit, with closer taps earning more points. Missed and extra taps lower your score. Timing includes device delay, so try built-in audio or wired headphones. No microphone is used.</p><p>Try the attacks of voice 1 from Draw → Play using the rhythm menu. Edit my taps copies your performance to voice 1 on the nearest eighth notes. Taps in the same cell merge. Undo restores the previous score.</p></details></div>
+<div id=editor><section><div><div class=tag id=tag></div><h1 id=title></h1><div id=exercise class=row></div></div><div class=row><button id=play>▶︎ Play</button><button id=stop>■ Stop</button><button id=loop aria-pressed=false>↻ Loop</button><select id=bpm aria-label=Tempo></select></div></section>
+<article><div class=tools><div class=row id=voices></div><button id=pen>✎ Draw</button><button id=erase>Erase</button><button id=undo>Undo</button><button id=clear>Clear voice</button><span class=grow></span><small id=readout>2 bars · 4/4</small></div>
+<svg id=graph xmlns="http://www.w3.org/2000/svg" role=img aria-label="Two bars of music in sixteen eighth-note cells"></svg><nav id=layers></nav></article>
+<p id=tip></p><div id=result role=status hidden></div>
+<footer><button id=copy>Copy to Draw → Play</button><button id=save>Save score</button><button id=open>Open score</button><input type=file id=file accept=".json" hidden><button id=print>Export SVG</button><span class=grow></span><small>Kai Djuric · Visual music studies</small></footer>
+<details><summary>How to play the seven layers</summary><p>Drawing previews pitches outside the listening test. Each square of time is half a beat. Read from left to right. The eight pitch lanes are the white keys from middle C to the C above. A flat stroke holds one pitch. Lift and start a new stroke to repeat it. Overwrite a stroke to change its shape or length.</p><p>Choose a numbered voice to edit it. Rhythm toggles attacks within held sounds. Melody traces pitch. Harmony shows all voices together. Breath draws the fraction of each cell that sounds, from silence at the bottom to connected at the top. Expression sets loudness. Gesture combines these marks into a graphic score. Staff shows the selected voice in treble clef. Each symbol lasts an eighth note, with ties for sustained pitches. Shortened breath is a performance detail.</p><p>Each mode keeps a separate working score until you close this page. Save score downloads the current drawing as JSON. Open score loads a saved drawing into Draw → Play. SVG captures the visible layer. The listening test compares pitches and silences, one point per cell. It ignores attack, loudness and partial breath length. Use headphones at a comfortable volume.</p></details></div></main>
+<script>
+
+const $=s=>document.getElementById(s),names=['C4','D4','E4','F4','G4','A4','B4','C5'],colors=['#c54624','#13786d','#654698'],layers=['Rhythm','Melody','Harmony','Breath','Expression','Gesture','Staff'],modes=['See → Hear','Hear → Draw','Draw → Play'],clone=o=>JSON.parse(JSON.stringify(o)),empty=()=>Array(16).fill(null),blank=()=>[empty(),empty(),empty()]
+function line(s,v=.72){return [...s].map((n,i)=>n==='-'?null:{p:+n,a:n!==s[i-1],v,g:1})}
+const studies=[
+['Rising tide','002344-5775442--','----00--223300--','00------44--00--'],
+['Broken steps','0-2-34-5-42-0-2-','--0-00--22--0---','0---4---5---4---'],
+['Three colours','44557755442200--','22334433220022--','0000221100--00--']]
+function study(i){return studies[i].slice(1).map((s,j)=>line(s,.85-j*.21))}
+let scores=[study(0),blank(),blank()],mode=0,layer=5,voice=0,rub=false,loop=false,histories=[[],[],[]],example=0,challenge=0,targets=['002244--442200--','44--225544--00--','0-224-5577542-00','77-554420024-22-'],show=false,marked=false
+let W,H,X,Y,D,step,ctx,bus,frame,token=0,playing=false,drag=null
+const data=()=>scores[mode],row=()=>data()[voice],target=()=>[line(targets[challenge]),empty(),empty()],x=i=>X+i*D,y=p=>Y+(7-p)*step,bt=()=>Y+7.5*step,vol=n=>bt()-n*8*step
+const path=(d,c,w=1,more='')=>'<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round" '+more+'/>',dot=(a,b,r,c)=>'<circle cx="'+a+'" cy="'+b+'" r="'+r+'" fill="'+c+'"/>',txt=(a,b,t,c='#58645b',z=11)=>'<text x="'+a+'" y="'+b+'" font-family="monospace" text-anchor="middle" font-size="'+z+'" fill="'+c+'">'+t+'</text>'
+function attack(r,i){return !i||!r[i-1]||r[i].a||r[i-1].p!==r[i].p||r[i-1].g<1}
+function render(){
+let svg=$('graph');W=svg.clientWidth;H=svg.clientHeight;X=W<600?30:53;D=(W-X-12)/16;step=(H-65)/8;Y=36+step/2
+svg.setAttribute('viewBox','0 0 '+W+' '+H)
+let s='<rect width="100%" height="100%" fill="#fffdf5"/>',grey='#deddd2',ink='#223732',curve=layer===3||layer===4,staff=layer===6
+for(let i=0;i<=16;i++){
+s+=path('M'+x(i)+' 29V'+(bt()+5),i%8===0?'#7b8479':i%2?'#eeece3':grey,i%8?1:1.6)
+if(i<16)s+=txt(x(i+.5),20,i%2?'&':i/2%4+1,i%2?'#827e72':ink,12)}
+if(!staff&&!curve&&layer!==0)for(let p=0;p<8;p++)s+=txt(X/2,y(p)+4,names[p])+path('M'+X+' '+y(p)+'H'+x(16),grey,1,'stroke-dasharray="2 5"')
+if(curve)for(let n of [0,.5,1])s+=txt(X/2,vol(n)+3,n*100+'%',ink,10)+path('M'+X+' '+vol(n)+'H'+x(16),grey)
+if(layer===0)for(let j=0;j<3;j++)s+=txt(X/2,y(6-j*2.5)+4,j+1,colors[j])+path('M'+X+' '+y(6-j*2.5)+'H'+x(16),grey)
+let u=Math.min(18,D*.68),sy=p=>H/2+u*(3-p*.5)
+if(staff){
+for(let j=0;j<5;j++)s+=path('M3 '+sy(2+2*j)+'H'+x(16),ink)
+s+='<g transform="translate('+X*.48+' '+sy(4)+') scale('+u*.055+')" stroke="'+ink+'" fill="none" stroke-width="3.5"><path d="M6 11C21 0 2 -17 -9 -5C-24 12 4 27 14 9C27 -17 -22 -25 -19 2C-17 24 21 23 15 -4L-6 -56Q-9 -72 2 -78C26 -45 -25 -35 -19 -4M15 -4L19 24Q20 46 1 38"/><circle cx="1" cy="34" r="5" fill="'+ink+'"/></g>'+txt(W/2,H-9,'4/4   ·   ♩ = '+$('bpm').value+'   ·   Voice '+(voice+1))
+}
+function paint(r,j,ghost=false){
+let c=ghost?'#1e2626':colors[j],out='',prev=null
+if(!ghost&&j!==voice&&![0,2,5].includes(layer))return ''
+r.forEach((e,i)=>{
+let a=x(i+.5),f=x(i)+2
+if(staff&&!e||staff&&e.g===0){
+out+=dot(a-u*.19,sy(7),u*.16,ink)+path('M'+(a-u*.19)+' '+sy(7)+'q'+u*.22+' '+u*.25+' '+u*.45+' 0l'+(-u*.42)+' '+u*1.15,ink,1.7);return}
+if(!e){prev=null;return}
+let b=y(e.p)+(ghost?-7:0),width=Math.max(2,D*e.g-4),hit=attack(r,i)
+if(staff){
+b=sy(e.p);let sign=e.p>=6?-1:1,k=a+sign*u*.52,h=b-sign*u*2.9
+if(!e.p)out+=path('M'+(a-u*.78)+' '+b+'h'+u*1.56,ink)
+out+='<ellipse cx="'+a+'" cy="'+b+'" rx="'+u*.57+'" ry="'+u*.37+'" fill="'+ink+'" transform="rotate(-18 '+a+' '+b+')"/>'+path('M'+k+' '+b+'V'+h+'q'+sign*u*.88+' '+sign*u*.56+' '+sign*u*.5+' '+sign*u*1.4,ink,1.7)
+if(!hit)out+=path('M'+(a-D+u*.28)+' '+(b+sign*u*.57)+'q'+(D/2-u*.28)+' '+sign*u*.7+' '+(D-u*.56)+' 0',ink,1.5)
+}else if(curve){
+let n=layer===3?e.g:e.v;b=vol(n)
+out+=path('M'+a+' '+bt()+'V'+b,c,D*.55,'opacity=".14"')+(prev?path('M'+prev+'L'+a+' '+b,c,3):'')+dot(a,b,5,c);prev=a+' '+b
+}else if(layer===0){
+b=y(6-j*2.5);if(e.g)out+=path('M'+x(i)+' '+b+'h'+D*e.g,c,3)+(hit?dot(a,b,Math.min(D*.4,5+10*e.v),c):'')
+}else{
+if(!e.g){prev=null;out+=txt(a,b+4,'×',c);return}
+if(layer===2)b+=(j-1)*6
+if(layer===5||layer===1){
+if(prev&&r[i-1].g===1)out+=path('M'+prev+' Q'+x(i)+' '+b+' '+a+' '+b,c,layer===5?2+e.v*5:2)
+if(layer===5&&hit)out+=dot(f+3,b,Math.min(D*.55,step*.65)*e.v,c+'38')
+prev=a+' '+b
+}
+out+=path('M'+f+' '+b+'h'+width,c,ghost?2:layer===2?5:3+e.v*6,ghost?'stroke-dasharray="3 4"':'')
+if(hit)out+=dot(f+2,b,ghost?4:Math.min(D*.32,3+e.v*5),c)+dot(f+2,b,1.8,'#fffdf5')
+}
+})
+return '<g opacity="'+(ghost||j===voice||layer===2||layer===5?1:.52)+'">'+out+'</g>'
+}
+for(let j of [0,1,2].filter(j=>j!==voice).concat(voice))s+=paint(data()[j],j)
+if(show)s+=paint(target()[0],0,true)
+svg.innerHTML=s+'<rect id="cursor" y="28" width="2.5" height="'+(H-45)+'" fill="#192820" visibility="hidden"/>'
+}
+function stop(){token++;playing=false;cancelAnimationFrame(frame);if(bus)bus.disconnect();bus=null;if($('cursor'))$('cursor').setAttribute('visibility','hidden');$('readout').textContent='2 bars · 4/4'}
+async function play(reference=false){
+stop();const t=token,tracks=clone(reference?target():data()),dur=30/+$('bpm').value
+if(!tracks.some(r=>r.some(e=>e&&e.g))){message('Draw a sound first or select a study in See → Hear.');return}
+try{
+ctx??=new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();if(t!==token)return
+bus=ctx.createGain();bus.connect(ctx.destination);playing=true
+let start=ctx.currentTime+.06,next=start
+function schedule(at){
+tracks.forEach((r,j)=>r.forEach((e,i)=>{
+if(!e||!e.g||!attack(r,i))return
+let end=i;while(end<15&&r[end+1]&&r[end+1].g&&!attack(r,end+1))end++
+let a=at+i*dur,b=at+(end+r[end].g)*dur,o=ctx.createOscillator(),g=ctx.createGain()
+o.type=j===1?'triangle':'sine';o.frequency.value=261.625565*2**([0,2,4,5,7,9,11,12][e.p]/12)
+g.gain.setValueAtTime(0,a);for(let k=i;k<=end;k++)g.gain.linearRampToValueAtTime(.17*r[k].v,at+k*dur+Math.min(.018,(b-at-k*dur)*.3))
+g.gain.setValueAtTime(.17*r[end].v,b-Math.min(.038,r[end].g*dur*.35));g.gain.linearRampToValueAtTime(0,b)
+o.connect(g).connect(bus);o.start(a);o.stop(b+.005)
+}))
+}
+function tick(){
+if(t!==token)return
+let now=ctx.currentTime
+if(now>=next-.1&&(next===start||loop)){if(now>next+.2){next=now+.04;start=next}schedule(next);next+=dur*16}
+if(now>=next){stop();return}
+let p=Math.max(0,(now-start)/dur)%16
+$('cursor').setAttribute('visibility','visible');$('cursor').setAttribute('x',x(p));$('readout').textContent=(reference?'Listen ':'Bar ')+(1+Math.floor(p/8))+' · '+(1+Math.floor(p%8/2));frame=requestAnimationFrame(tick)
+}tick()
+}catch{stop();message('Allow browser audio and press Play again.')}
+}
+function message(s){$('result').hidden=false;$('result').textContent=s}
+function reset(){stop();show=false;marked=false;$('result').hidden=true}
+function remember(){reset();histories[mode].push(clone(data()));if(histories[mode].length>60)histories[mode].shift();$('undo').disabled=false}
+function buttons(id,labels,current,action){$(id).innerHTML='';labels.forEach((s,i)=>{let b=document.createElement('button');b.innerHTML=s;b.className=i===current?'on':'';b.setAttribute('aria-pressed',i===current);b.onclick=()=>action(i);if(id==='voices'){b.style.background=colors[i];b.title='Voice '+(i+1);b.disabled=mode===1&&i>0}$(id).append(b)})}
+function go(m){reset();mode=m;voice=0;layer=m===1?1:5;rub=false;ui()}
+function ui(){
+panel(false)
+buttons('layers',layers.map((s,i)=>'<small>0'+(i+1)+'</small>'+s),layer,i=>{layer=i;show=false;$('result').hidden=true;ui()})
+buttons('voices',['1','2','3'],voice,i=>{voice=i;ui()})
+$('tag').textContent=['01 / Explore a score','02 / Ear training · '+(challenge+1)+' of 4','03 / Free composition'][mode]
+$('title').textContent=[studies[example][0],'Draw what you hear.','Draw a sound.'][mode]
+$('exercise').innerHTML=['<button id=sample>Next study →</button><button id=restore>Restore study</button>','<button id=listen>▶︎ Listen</button><button id=grade>Check drawing</button><button id=more>Next phrase →</button>','<button id=fresh>Clear all voices</button>'][mode]
+if(mode===0){$('sample').onclick=()=>{example=(example+1)%3;histories[0]=[];scores[0]=study(example);go(0)};$('restore').onclick=()=>{remember();scores[0]=study(example);ui()}}
+if(mode===1){$('listen').onclick=()=>play(true);$('grade').onclick=grade;$('more').onclick=()=>{challenge=(challenge+1)%4;histories[1]=[];scores[1]=blank();go(1)}}
+if(mode===2)$('fresh').onclick=()=>{remember();scores[2]=blank();ui()}
+$('play').textContent=mode===1?'▶︎ My line':'▶︎ Play'
+$('copy').hidden=mode===2
+$('pen').className=rub?'':'on';$('erase').className=rub?'on':''
+$('pen').disabled=$('erase').disabled=layer===6
+$('undo').disabled=!histories[mode].length
+$('tip').textContent=(mode===1?'Listen first. Start on '+names[target()[0][0].p]+'. ':'')+(layer!==6&&rub?'Drag across the selected voice to remove notes.':[
+'Tap to add a pulse or split a held note. Tap a repeated pitch again to join it. Empty cells use G4.',
+'Draw a pitch line from left to right. Hold steady to sustain a note. Lift your finger for a rest.',
+'Choose a voice, then draw above or below another voice. Vertically aligned marks play together.',
+'Draw over existing notes. High means connected air, low means a short release. At zero the note falls silent.',
+'Draw over existing notes to shape volume. Move up for louder, down for softer.',
+'Draw on the score. Height sets pitch, length sets time, and a circle marks each attack. Add another colour for harmony.',
+'Read the selected voice in treble clef. Each note or rest lasts half a beat. Curves join held notes. Edit in another layer.'][layer])
+render()
+}
+function grade(){
+stop();let a=target()[0],b=row(),pitch=0,silence=0,total=0
+a.forEach((e,i)=>{let v=b[i];if(e){total++;if(v&&v.g&&v.p===e.p)pitch++}else if(!v||!v.g)silence++})
+layer=1;show=true;marked=true;ui()
+message((pitch+silence)+' / 16   ·   '+pitch+' / '+total+' pitches   ·   '+silence+' / '+(16-total)+' rests. Black marks show the reference. Orange is your line. '+(pitch+silence===16?'Try the next phrase.':'Edit the orange line and check again.'))
+}
+function audition(p){
+if(mode===1||drag.last===p||!ctx)return
+drag.last=p
+let o=ctx.createOscillator(),g=ctx.createGain(),a=ctx.currentTime
+o.frequency.value=261.625565*2**([0,2,4,5,7,9,11,12][p]/12)
+g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(.09,a+.01);g.gain.exponentialRampToValueAtTime(.0001,a+.21)
+o.connect(g).connect(ctx.destination);o.start(a);o.stop(a+.22)
+}
+function draw(e){
+let b=$('graph').getBoundingClientRect(),i=Math.max(0,Math.min(15,Math.floor((e.clientX-b.left-X)/D))),n=Math.max(0,Math.min(1,(bt()-e.clientY+b.top)/(8*step))),r=row()
+if(layer===0&&drag.i===i)return
+let prev=drag.i??i,delta=i-prev
+for(let k=0;k<=Math.abs(delta);k++){
+let j=prev+k*Math.sign(delta),f=delta?drag.n+(n-drag.n)*k/Math.abs(delta):n,v=r[j]
+if(delta&&k===0)continue
+if(rub)r[j]=null
+else if(layer===3||layer===4){if(v){if(layer===3)v.g=Math.round(f*8)/8;else v.v=Math.max(.05,f)}}
+else if(layer===0){if(!v)r[j]={p:4,a:true,v:.75,g:1};else v.a=!v.a}
+else {let p=Math.min(7,Math.floor(f*8));r[j]={p,a:drag.i===undefined||(!delta&&v?.a===true),v:v?.v??.74,g:v?.g||1}}
+}
+if(!rub&&[0,1,2,5].includes(layer)&&r[i])audition(r[i].p);drag.i=i;drag.n=n;render()
+}
+$('graph').onpointerdown=e=>{if(layer===6||drag||e.button!==0)return;remember();if(mode!==1){try{ctx??=new (window.AudioContext||window.webkitAudioContext)();ctx.resume()}catch{}}drag={id:e.pointerId};$('graph').setPointerCapture(e.pointerId);draw(e)}
+$('graph').onpointermove=e=>{if(drag?.id===e.pointerId)draw(e)}
+$('graph').onlostpointercapture=()=>{drag=null}
+$('pen').onclick=()=>{rub=false;ui()};$('erase').onclick=()=>{rub=true;ui()}
+$('clear').onclick=()=>{remember();data()[voice]=empty();ui()}
+$('undo').onclick=()=>{if(histories[mode].length){reset();scores[mode]=histories[mode].pop();ui()}}
+$('copy').onclick=()=>{if(scores[2].some(r=>r.some(Boolean))&&!confirm('Replace the current composition? Undo can restore it.'))return;histories[2].push(clone(scores[2]));scores[2]=clone(data());go(2)}
+$('play').onclick=()=>play();$('stop').onclick=stop;$('loop').onclick=()=>{loop=!loop;$('loop').classList.toggle('on',loop);$('loop').setAttribute('aria-pressed',loop)}
+$('bpm').innerHTML=[60,72,84,96,108,120,132].map(n=>'<option value="'+n+'" '+(n===96?'selected':'')+'>'+n+' BPM</option>').join('')
+$('bpm').onchange=()=>{stop();render()}
+function download(content,ext,type){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download='RhythmCanvas-'+layers[layer]+'.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+$('save').onclick=()=>download(JSON.stringify({version:2,bpm:+$('bpm').value,tracks:data()}),'json','application/json')
+$('print').onclick=()=>{let s=$('graph').cloneNode(true);s.querySelector('#cursor').remove();s.setAttribute('width',W);s.setAttribute('height',H);download(new XMLSerializer().serializeToString(s),'svg','image/svg+xml')}
+$('open').onclick=()=>$('file').click()
+$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;e.target.value='';try{
+let o=JSON.parse(await f.text());if(o.version!==2||![60,72,84,96,108,120,132].includes(o.bpm)||!Array.isArray(o.tracks)||o.tracks.length!==3||!o.tracks.every(r=>Array.isArray(r)&&r.length===16&&r.every(n=>n===null||(Number.isInteger(n.p)&&n.p>=0&&n.p<8&&typeof n.a==='boolean'&&[n.v,n.g].every(v=>Number.isFinite(v)&&v>=0&&v<=1)))))throw Error()
+histories[2].push(clone(scores[2]));scores[2]=o.tracks;$('bpm').value=o.bpm;go(2)
+}catch{message('Choose a RhythmCanvas 02 JSON score. Your current drawing is unchanged.')}}
+let active=false,round=null,blind=false,bests={},last=null,raf=0
+const rhythms=[['Walk',[0,2,4,6,8,10,12,14]],['Double step',[0,2,3,4,6,8,10,11,12,14]],['Offbeats',[1,3,5,7,9,11,13,15]],['Leave space',[0,3,4,8,11,14]],['Three • three • two',[0,3,6,8,11,14]],['Turnaround',[0,1,4,7,8,10,13,14,15]],['My drawing · voice 1',[]]]
+$('pattern').innerHTML=rhythms.map(([n],i)=>'<option value="'+i+'">'+(i+1)+' / '+n+'</option>').join('')
+$('tempo').innerHTML=$('bpm').innerHTML
+$('tempo').value=84
+const beatList=()=>+$('pattern').value===6?scores[2][0].flatMap((e,i,r)=>e&&e.g&&attack(r,i)?[i]:[]):rhythms[+$('pattern').value][1]
+function panel(on){
+active=on;$('lab').hidden=!on;$('editor').hidden=on
+buttons('modes',[...modes,'Tap → Echo'],on?3:mode,i=>{halt();if(i===3){panel(true);prepare()}else{panel(false);go(i)}})
+}
+function halt(){
+cancelAnimationFrame(raf);round=null;stop()
+for(let id of ['tempo','pattern','advance','hide'])$(id).disabled=false
+$('start').textContent='▶︎ Start';$('pad').classList.remove('live')
+}
+function prepare(){
+halt();last=null;$('feedback').textContent='';$('transfer').disabled=true
+$('phase').textContent=beatList().length?'Ready':'Draw voice 1 in Draw → Play first'
+$('start').disabled=!beatList().length;best();chart()
+}
+function best(){let v=bests[beatList()+'@'+$('tempo').value];$('best').textContent=v===undefined?'':'Session best · '+v+'%'}
+function chart(p=-1){
+if(!active)return
+let w=$('timeline').clientWidth,d=(w-24)/16,z=i=>12+d*(.5+i),o=txt(42,19,'TARGET',colors[0])+txt(45,178,'YOUR TAPS',colors[1])
+for(let i=0;i<16;i++){
+o+=path('M'+z(i)+' 36V150',i%2?'#eeeade':'#dcd8cc')+txt(z(i),102,i%2?'&':1+(i/2)%4,inkColor())
+}
+o+=path('M'+z(7.5)+' 24V160','#a49e8f',1.4)
+if(!(round&&blind&&p>=8))for(let n of beatList())o+=dot(z(n),56,Math.min(11,d*.36),colors[0])
+if(last)for(let [n,t] of last.matches)o+=path('M'+z(n)+' 64L'+z(t)+' 130','#248779',2)
+for(let t of (round||last)?.taps||[])o+=dot(z(t),137,Math.min(8,d*.29),colors[1])
+if(p>=0&&(p<8||p>=12))o+=path('M'+z(2*(p>=12?p-12:p))+' 26V158','#1e302d',2.5)
+$('timeline').innerHTML=o
+}
+function inkColor(){return '#313a31'}
+function tickSound(a,hit){
+let o=ctx.createOscillator(),g=ctx.createGain()
+o.frequency.value=hit?230:1050
+if(hit)o.frequency.exponentialRampToValueAtTime(85,a+.095)
+g.gain.setValueAtTime(hit?.32:.052,a);g.gain.exponentialRampToValueAtTime(.0001,a+(hit?.15:.052))
+o.connect(g).connect(bus);o.start(a);o.stop(a+.17)
+}
+async function beginEcho(){
+if(round){prepare();return}
+prepare()
+let r=round={taps:[],start:Infinity,beat:60/+$('tempo').value,notes:beatList()}
+try{
+ctx??=new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();if(round!==r)return
+bus=ctx.createGain();bus.connect(ctx.destination)
+r.start=ctx.currentTime+.3
+for(let i=0;i<20;i++)tickSound(r.start+i*r.beat,false)
+for(let n of r.notes)tickSound(r.start+n*r.beat/2,true)
+for(let id of ['tempo','pattern','advance','hide'])$(id).disabled=true
+$('start').textContent='■ Stop'
+function animate(){
+if(round!==r)return
+let p=(ctx.currentTime-r.start)/r.beat
+if(p>=20){finish(r);return}
+$('phase').textContent=p<8?'Listen · '+(1+Math.max(0,Math.floor(p))%4):p<12?'Count in · '+(1+Math.floor(p-8)):'Tap · '+(1+Math.floor(p-12)%4)
+$('pad').classList.toggle('live',p>=11.8)
+chart(p);raf=requestAnimationFrame(animate)
+}animate()
+}catch{prepare();$('phase').textContent='Enable audio and start again'}
+}
+function tap(){
+if(!round||!ctx)return
+let t=2*((ctx.currentTime-round.start)/round.beat-12)
+if(t<-.4||t>=16)return
+round.taps.push(t);tickSound(ctx.currentTime,true)
+$('pad').animate([{background:'#f6bf5d'},{background:'#bf4324'}],{duration:125})
+}
+function evaluateTaps(notes,taps){
+let matches=[],sum=0
+for(let n of notes){
+let v=taps.filter(t=>Math.abs(t-n)<=.400001).sort((a,b)=>Math.abs(a-n)-Math.abs(b-n))[0]
+if(v!==undefined){matches.push([n,v]);sum+=1-Math.abs(n-v)*1.25}
+}
+let extra=taps.length-matches.length
+return {matches,extra,score:Math.round(100*sum/(notes.length+extra))}
+}
+function finish(r){
+halt();last=Object.assign(r,evaluateTaps(r.notes,r.taps));let m=r.matches.length
+let ms=m?Math.round(r.matches.reduce((a,[n,t])=>a+t-n,0)*500*r.beat/m):0
+$('feedback').textContent=r.score+'%   ·   '+m+' of '+r.notes.length+' hits   ·   '+r.extra+' extra   ·   '+(m?'Average offset '+Math.abs(ms)+' ms'+(ms<0?' early':ms>0?' late':''):'Try again after the four count-in clicks.')
+$('phase').textContent='Your echo';$('transfer').disabled=!r.taps.length
+let k=r.notes+'@'+$('tempo').value;bests[k]=Math.max(bests[k]||0,r.score);best();chart()
+}
+$('transfer').onclick=()=>{
+if(!last)return
+let t=last;panel(false);go(2);remember();data()[0]=empty()
+for(let n of t.taps)row()[Math.min(15,Math.max(0,Math.round(n)))]={a:true,p:4,v:.76,g:.5}
+$('bpm').value=$('tempo').value;layer=0;ui()
+}
+$('pad').onpointerdown=e=>{e.preventDefault();tap()}
+$('pad').onclick=e=>{if(e.detail===0)tap()}
+document.addEventListener('keydown',e=>{if(active&&round&&e.code==='Space'){e.preventDefault();if(!e.repeat)tap()}})
+$('start').onclick=beginEcho;$('pattern').onchange=$('tempo').onchange=prepare
+$('advance').onclick=()=>{$('pattern').value=(+$('pattern').value+1)%6;prepare()}
+$('hide').onclick=()=>{blind=!blind;$('hide').textContent=blind?'Show during echo':'Hide during echo'}
+new ResizeObserver(()=>{if(!round)chart()}).observe($('timeline'))
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&round)prepare()})
+
+new ResizeObserver(()=>{if(!active)render()}).observe($('graph'));panel(true);prepare()
+ </script></html>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a7142624da5a5149',t:'MTc5ODQ5ODQ4OQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a7142624da5a5149',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script>

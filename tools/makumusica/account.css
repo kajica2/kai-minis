@@ -1,0 +1,108 @@
+.account-panel {
+  display: grid;
+  gap: 1.4rem;
+  max-width: 44rem;
+}
+
+.account-heading h1,
+.account-card h2 {
+  margin: 0;
+  color: var(--ink);
+}
+
+.account-heading h1 {
+  font-family: var(--display);
+  font-size: clamp(2.35rem, 7vw, 3.65rem);
+  font-weight: 400;
+  line-height: 1.05;
+}
+
+.account-heading p,
+.account-card p {
+  margin: .6rem 0 0;
+  max-width: 56ch;
+  color: var(--muted);
+}
+
+.account-card {
+  padding: clamp(1rem, 3vw, 1.55rem);
+  border: 1px solid var(--line);
+  border-radius: .85rem;
+  background: var(--panel);
+}
+
+.account-card h2 {
+  font-size: 1.35rem;
+  line-height: 1.25;
+}
+
+.account-card .account-status {
+  margin: 0 0 .8rem;
+}
+
+.account-card [data-account-body]:empty {
+  display: none;
+}
+
+.account-card .account-status:empty {
+  margin: 0;
+}
+
+.account-card [data-account-body] > .button {
+  margin-top: .85rem;
+}
+
+.account-form {
+  display: grid;
+  gap: .8rem;
+  margin-top: 1rem;
+  max-width: 28rem;
+}
+
+.account-form label {
+  display: grid;
+  gap: .35rem;
+  color: var(--ink);
+  font-size: .94rem;
+  font-weight: 600;
+}
+
+.account-form input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: .45rem;
+  background: var(--background);
+  color: var(--ink);
+  padding: .62rem .7rem;
+  font: inherit;
+  font-weight: 400;
+}
+
+.account-form .account-hint,
+.account-form .account-error {
+  margin: 0;
+  font-size: .875rem;
+}
+
+.account-form .account-hint {
+  margin-top: -.35rem;
+}
+
+.account-form .account-error {
+  color: var(--danger);
+}
+
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem;
+}
+
+.account-card button:not(:disabled) {
+  cursor: pointer;
+}
+
+.account-card button:disabled {
+  opacity: .7;
+}
