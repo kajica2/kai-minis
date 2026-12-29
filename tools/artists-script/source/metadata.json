@@ -1,0 +1,8 @@
+{
+  "name": "Remix: The Artist\u0027s Script",
+  "description": "An interactive exploration of seminal texts on color, form, and structural theory by history\u0027s most influential artists.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": []
+}

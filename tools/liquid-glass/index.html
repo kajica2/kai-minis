@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>Liquid Glass — cam filter</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./themes.css" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#000000" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%237df9ff'/><stop offset='1' stop-color='%23ff4dd2'/></linearGradient></defs><circle cx='50' cy='50' r='42' fill='url(%23g)'/></svg>" />
+  <style>
+    /* avoid white flash on load */
+    html, body { background: #000; }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+
+    <!-- TOP BAR: only the settings pill in the top-right corner.
+         Aspect / orientation is auto-detected and shown in the
+         top-center status bar instead. -->
+    <header class="topbar" id="topbar"><a href="../../" style="position:absolute;left:12px;top:12px;color:white;background:#191915b0;padding:7px 10px;border-radius:20px;text-decoration:none;font:600 12px system-ui;z-index:10">← KAI Minis</a>
+      <div class="topbar-right">
+        <button type="button" class="icon-btn" id="settingsBtn" aria-label="Settings" title="Settings" data-icon="settings"></button>
+      </div>
+    </header>
+
+    <!-- STAGE -->
+    <main class="stage" id="stage">
+      <div class="stage-frame" id="stageFrame">
+        <video id="cam" autoplay playsinline muted></video>
+        <canvas id="gl" width="720" height="1280" aria-label="Filtered output"></canvas>
+        <!-- Teleprompter overlay — user-only, NOT captured by the recorder.
+             Sits above the WebGL canvas in z-order so the text appears on
+             the user's screen but never in the recorded video. -->
+        <canvas id="overlayText" width="720" height="1280" aria-hidden="true"></canvas>
+      </div>
+
+      <div class="show-ui-hint" id="showUiHint"></div>
+
+      <div class="record-fade" id="recordFade" aria-hidden="true"></div>
+
+      <div class="record-countdown" id="recordCountdown" aria-hidden="true"></div>
+
+      <div class="filter-flash" id="filterFlash" aria-hidden="true"></div>
+
+      <!-- right-edge rail: text on/off · hold-to-compare · rotate · mirror · random preset · random fx · debug -->
+      <nav class="edge-rail" id="edgeRail" aria-label="Quick controls">
+        <button type="button" class="icon-btn edge-btn is-on" id="textBtn" aria-label="Teleprompter text" title="Teleprompter" aria-pressed="true">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3,4 6,4 6,13 4,13"/>
+            <path d="M9 4.5h6M9 8h6M9 11.5h6"/>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn edge-btn" id="compareBtn" aria-label="Compare original" title="Hold to compare" data-icon="split"></button>
+        <button type="button" class="icon-btn edge-btn" id="mirrorBtn" aria-label="Mirror" title="Mirror" data-icon="mirror"></button>
+        <button type="button" class="icon-btn edge-btn" id="uploadBtn" aria-label="Upload a video" title="Upload a video as the camera source" data-icon="upload" aria-pressed="false"></button>
+        <button type="button" class="icon-btn edge-btn" id="sparklesBtn" aria-label="Random preset" title="Random preset" data-icon="sparkles"></button>
+        <button type="button" class="icon-btn edge-btn" id="randomFxBtn" aria-label="Random FX" title="Random FX" data-icon="randomFx"></button>
+        <button type="button" class="icon-btn edge-btn" id="debugBtn" aria-label="Debug overlay" title="Debug overlay (D)" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <!-- bug: head, oval body, two antennae, three pairs of legs -->
+            <path d="M8.5 5a3.5 3.5 0 0 1 7 0v0"/>
+            <circle cx="12" cy="6.5" r="0.9" fill="currentColor" stroke="none"/>
+            <ellipse cx="12" cy="13.5" rx="4.5" ry="6"/>
+            <path d="M12 7.5v-3M10.8 5.5l-1.4-1.4M13.2 5.5l1.4-1.4"/>
+            <path d="M7.5 11.5l-3-0.5M7.5 14.5l-3 0.5M7.5 17.5l-2.5 1.5M16.5 11.5l-3-0.5M16.5 14.5l-3 0.5M16.5 17.5l-2.5 1.5"/>
+          </svg>
+        </button>
+      </nav>
+
+      <!-- LIVE STATUS BAR (always visible)
+           Sits at the top-center, just below the top bar. Shows:
+           • aspect pill (1080×1920 · 9:16) — left of the dot
+           • a red dot when recording, empty circle when idle
+           • the running time (counts up from 00:00.0)
+           • AUDIO 10-bar level meter
+           • FX 10-bar level meter
+           The whole bar hides in clean mode. -->
+      <div class="rec-timer" id="recTimer" aria-hidden="false">
+        <span class="aspect-info" id="aspectPill">
+          <span class="pill-size" id="aspectPillSize">1080×1920</span>
+          <span class="pill-sep">·</span>
+          <span class="pill-ratio" id="aspectPillLabel">9:16</span>
+        </span>
+        <span class="rec-dot" id="recMic" aria-hidden="true"></span>
+        <span class="rec-time" id="recTimeText">00:00.0</span>
+        <div class="rec-strip" id="recStrip" aria-hidden="true">
+          <div class="act-row" data-id="audio">
+            <span class="act-label">AUDIO</span>
+            <div class="act-bars">
+              <span></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+          </div>
+          <div class="act-row" data-id="fx">
+            <span class="act-label">FX</span>
+            <div class="act-bars">
+              <span></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- BOTTOM AREA: filter strip + bottom bar with FAB -->
+    <div class="bottom-area" id="bottomArea">
+      <div class="filter-strip" id="filterStrip" role="tablist" aria-label="Filters">
+        <!-- filled by main.js: Liquid, Vapor, CRT, Neon, Pixel + 8 combos -->
+      </div>
+
+      <!-- ADVANCED ADJUSTMENT TRAY (removed — the FX tab inside the
+           settings sheet is the canonical surface for FX/blend
+           tweaks. Tray/More-Rows UI was duplicative.) -->
+
+      <div class="bottombar">
+        <div class="bottombar-left">
+          <button type="button" class="gallery-btn" id="galleryBtn" aria-label="Recordings" title="Recordings">
+            <span class="thumb" id="galleryThumb"></span>
+            <span class="count is-zero" id="galleryCount">0</span>
+          </button>
+          <button type="button" class="gallery-btn" id="scriptToggleBtn" aria-label="Open teleprompter script" title="Teleprompter script" data-icon="type">
+            <span class="ico" aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3,4 6,4 6,13 4,13"/>
+                <path d="M9 4.5h6M9 8h6M9 11.5h6"/>
+              </svg>
+            </span>
+          </button>
+        </div>
+        <!-- Existing shutter — visible when NOT recording. Hidden by
+             default via CSS, the body.is-recording class swaps which of
+             .shutter / .rec-controls is visible at any moment. -->
+        <button type="button" class="shutter" id="shutterBtn" aria-label="Record" title="Record">
+          <span class="shutter-dot"></span>
+        </button>
+        <!-- Recording-only controls (stop + restart). Sit in place of
+             the shutter while body.is-recording is set. Restart is
+             "scrap current take and begin a fresh one". Both are
+             small, equal-sized, slide into the bottom-center area. -->
+        <div class="rec-controls" aria-hidden="true">
+          <button type="button" class="rec-ctrl rec-stop" id="recStopBtn" aria-label="Stop recording" title="Stop">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" stroke="none">
+              <rect x="6" y="6" width="12" height="12" rx="1.5"/>
+            </svg>
+          </button>
+          <button type="button" class="rec-ctrl rec-restart" id="recRestartBtn" aria-label="Restart recording" title="Restart (discard current take)">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 8a7 7 0 0 1 12.5-4.2"/>
+              <polyline points="17.5,2 17.5,5.5 14,5.5"/>
+              <path d="M19 16a7 7 0 0 1-12.5 4.2"/>
+              <polyline points="6.5,22 6.5,18.5 10,18.5"/>
+            </svg>
+          </button>
+        </div>
+        <div class="bottombar-right">
+          <button type="button" class="flip-btn" id="bottomFlipBtn" aria-label="Flip camera" title="Flip camera" data-icon="flip"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCRIPT BOTTOM SHEET — quick-access script editor. Slides up from
+       the bottom when the creator taps the Script button in the bottom
+       bar. Houses the textarea, Clear and Save & Done actions. This is
+       the single canonical script editor (the duplicate that used to
+       live in the Sliders tab has been removed). -->
+
+  <div class="script-sheet hidden" id="scriptSheet" aria-hidden="true">
+    <div class="script-sheet-backdrop" id="scriptSheetBackdrop"></div>
+    <div class="script-sheet-panel" id="scriptSheetPanel" role="dialog" aria-label="Live Teleprompter Script">
+      <div class="script-sheet-handle"></div>
+      <div class="script-sheet-header">
+        <h3>Live Teleprompter Script</h3>
+        <button type="button" class="script-sheet-x" id="scriptSheetClose" aria-label="Close" title="Close" data-icon="x"></button>
+      </div>
+      <textarea id="scriptPasteArea" spellcheck="false" tabindex="-1"
+        placeholder="Paste your TikTok/Shorts script here.&#10;&#10;Words auto-advance on a voice pause and visual styling evolves 7% per phrase.&#10;&#10;Inline formatting: <b>bold</b>, <i>italic</i>, <u>underline</u>.&#10;Sentences split into 4-word chunks that fit the 9:16 safe zone."></textarea>
+      <div class="script-sheet-actions">
+        <button type="button" class="script-btn-alert" id="scriptClearBtn">Clear</button>
+        <button type="button" class="script-btn-primary" id="scriptDoneBtn">Save &amp; Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS OVERLAY MODAL (floating, draggable, click-outside-to-close) -->
+  <div class="sheet" id="sheet" aria-hidden="true">
+    <div class="sheet-backdrop" id="sheetBackdrop"></div>
+    <div class="sheet-panel" id="sheetPanel">
+      <div class="sheet-header" id="sheetHeader">
+        <div class="sheet-title">Settings</div>
+        <button type="button" class="sheet-close" id="sheetClose" aria-label="Close" title="Close" data-icon="x"></button>
+      </div>
+      <div class="sheet-tabs" id="sheetTabs" role="tablist">
+        <button type="button" class="sheet-tab is-on" data-sheet="effects" role="tab" aria-selected="true">Effects</button>
+        <button type="button" class="sheet-tab" data-sheet="blends" role="tab" aria-selected="false">Blends</button>
+        <button type="button" class="sheet-tab" data-sheet="overlays" role="tab" aria-selected="false">Overlay</button>
+        <button type="button" class="sheet-tab" data-sheet="sliders" role="tab" aria-selected="false">Sliders</button>
+      </div>
+      <div class="sheet-body" id="sheetBody">
+        <!-- panels filled by main.js — each tab is its own overlay panel -->
+      </div>
+    </div>
+  </div>
+
+  <!-- RECORDINGS DRAWER -->
+  <div class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer-panel" id="drawerPanel">
+      <div class="drawer-header">
+        <h3>Recordings</h3>
+        <button type="button" class="sheet-close" id="drawerClose" aria-label="Close" title="Close" data-icon="x"></button>
+      </div>
+      <div class="drawer-list" id="recordingsList">
+        <!-- filled by main.js -->
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Hidden asset video — when the user picks a file from their
+       camera roll via #uploadBtn, the file's URL is loaded here
+       and the <video> element becomes the new camera source.
+       muted=true is required for autoplay on mobile. -->
+  <video id="assetVideo" hidden muted playsinline loop preload="metadata" aria-hidden="true"></video>
+  <!-- Hidden file input — clicking #uploadBtn dispatches a click()
+       here to open the native file picker. accept=video/* covers
+       all common formats (mp4, webm, mov, m4v). -->
+  <input type="file" id="uploadFileInput" accept="video/*" hidden aria-hidden="true" tabindex="-1" />
+  <!-- Source toggle dropdown — appears in the right-edge rail when
+       a video is uploaded. Two segmented controls:
+         audio source: video track | no audio (default = video track)
+         playback:     loop infinitely (default) | play once
+       Implemented with role=group on each segment. -->
+  <div id="uploadOptions" class="upload-options" hidden aria-hidden="true" role="group" aria-label="Upload options">
+    <div class="upload-option-row" role="group" aria-label="Audio source">
+      <span class="upload-option-label">Audio</span>
+      <button type="button" class="upload-option is-on" data-opt="audio-source" data-value="video" aria-pressed="true" title="Record the uploaded video's audio track">Video</button>
+      <button type="button" class="upload-option" data-opt="audio-source" data-value="none" aria-pressed="false" title="Record without audio">No audio</button>
+    </div>
+    <div class="upload-option-row" role="group" aria-label="Playback">
+      <span class="upload-option-label">Loop</span>
+      <button type="button" class="upload-option is-on" data-opt="loop" data-value="1" aria-pressed="true" title="Loop the video while recording">Loop</button>
+      <button type="button" class="upload-option" data-opt="loop" data-value="0" aria-pressed="false" title="Play once, stop at end">Once</button>
+    </div>
+  </div>
+
+  <script type="module" src="./main.js"></script>
+  <script>
+    // PWA service worker
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch((e) => console.warn("SW:", e));
+      });
+    }
+  </script>
+</body>

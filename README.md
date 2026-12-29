@@ -1,6 +1,6 @@
 # KAI Minis
 
-One public GitHub Pages hub and tool directory for Kai Djuric’s browser-based mini apps. The directory deliberately contains only the existing public client resources, plus demo assets already part of Kai’s public BeatCanvas app accessed from the authorized BeatCanvas project. No account data, credentials, private repositories, paid product libraries, or deployment configuration are migrated. Existing hosted apps remain available.
+One public GitHub Pages hub and tool directory for Kai Djuric’s browser-based mini apps. The directory deliberately contains only the existing public client resources, plus demo assets already part of Kai’s public BeatCanvas app accessed from the authorized BeatCanvas project. No account data, credentials, paid product libraries or original deployment secrets are migrated. Sonic Weaver and Sirenic Engine source was explicitly authorized for this public repository. Existing hosted apps remain available.
 
 ## Directory
 
@@ -16,6 +16,11 @@ One public GitHub Pages hub and tool directory for Kai Djuric’s browser-based 
 | Seven-step player | [./#box](./#box) | [Original](https://kajica2.github.io/kai-minis/#box) | Already in root index and player.js; unchanged. |
 | Free scores | [https://kajica2.github.io/music-editions/](https://kajica2.github.io/music-editions/) | [Original](https://kajica2.github.io/music-editions/) | Canonical public score library remains separate; avoids duplicating PDFs. |
 
+| Liquid Glass | [./tools/liquid-glass/](./tools/liquid-glass/) | [Original](https://github.com/kajica2/flexible-smart-videomaker) | Live webcam effects, uploaded-video input and recording. WebGL2 and media permissions required. |
+| Image to 3D | [./tools/image-to-3d/](./tools/image-to-3d/) | [Original](https://github.com/kajica2/image-to-3d) + [LithoGen](https://github.com/kajica2/image-to-3ds) | Extrude3D (silhouette STL/SVG) and LithoGen (height-map relief STL) share one launch page and mode navigation. |
+| The Artist’s Script | [./tools/artists-script/](./tools/artists-script/) | [Original](https://github.com/kajica2/The-artist-script) | Independent summaries and original procedural demonstrations; no book scans or reproduced artwork. Editorial fact checking is still recommended. |
+| Sonic Weaver | [./tools/sonic-weaver/](./tools/sonic-weaver/) | [Original](https://github.com/kajica2/sonic-weaver) | Browser Web Audio, local presets and timed listening experiments; not a medical tool. |
+| Sirenic Engine | [./tools/sirenic-engine/](./tools/sirenic-engine/) | [Original](https://github.com/kajica2/sound-creator) | Browser Web Audio, stochastic controls, date-cycle modulation and local MP3 recording. |
 
 ## Run locally
 
@@ -26,3 +31,7 @@ Serve the repository root using a static HTTP server (e.g. `python3 -m http.serv
 Use a branch-first PR. Review changes and provenance, ensure all referenced assets are present and test the actual hosted path before publishing. Do not delete original repositories or change their sharing settings. Preserve existing public `/toneprint/` and root rhythm URLs.
 
 See [tools.json](tools.json) for the machine-readable inventory and [THIRD_PARTY.md](THIRD_PARTY.md) for dependency notices.
+
+## New tool builds
+
+Liquid Glass is dependency-free ES modules. For the other apps, enter the corresponding `source/` directory, run `npm ci` then `npm run build`, and copy the generated dist files into its parent directory (retain source and notices; remove stale hashed assets). Image to 3D has two independently editable source trees at `tools/image-to-3d/extrude/source` and `tools/image-to-3d/relief/source`. The browser outputs use relative paths for GitHub Pages. No Gemini API key is used.
