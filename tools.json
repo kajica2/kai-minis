@@ -1,6 +1,6 @@
 {
-  "version": 2,
-  "migration": "public client snapshots and explicitly authorized sound tool source; originals preserved",
+  "version": 3,
+  "migration": "public client snapshots and explicitly authorized sound and typography tool source; originals preserved",
   "tools": [
     {
       "id": "beatcanvas",
@@ -102,6 +102,13 @@
       "launch": "./tools/sirenic-engine/",
       "origin": "https://github.com/kajica2/sound-creator",
       "notes": "Browser Web Audio, stochastic controls, date-cycle modulation and local MP3 recording."
+    },
+    {
+      "id": "kinetic-affirmations",
+      "title": "Kinetic Affirmations",
+      "launch": "./tools/kinetic-affirmations/",
+      "origin": "https://github.com/kajica2/affirmations",
+      "notes": "Eight creative typography and reflection modes, optional local sound, paced reading and browser-local journaling. Original private repository unchanged; reviewed source and build authorized for public distribution."
     }
   ]
 }
