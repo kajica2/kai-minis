@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "migration": "public client snapshots and explicitly authorized sound and typography tool source; originals preserved",
   "tools": [
     {
@@ -116,6 +116,13 @@
       "launch": "./tools/media-merger/",
       "origin": "https://kajica2.github.io/kai-minis/tools/media-merger/",
       "notes": "New browser-local implementation of Kai’s Media Merger concept: video sequence preview and recording with optional soundtrack, audio sequencing or overlapping mix, trimming, clip gains and WAV export. No cloud service or native mobile app."
+    },
+    {
+      "id": "shader-arsenal",
+      "title": "Shader Arsenal · Audio Demo",
+      "launch": "./tools/shader-arsenal/",
+      "origin": "https://github.com/kajica2/shader-arsenal",
+      "notes": "Portable WebGL2 audio demo from original repository d1ebb1f; 27 self-contained preset fragments, mic analysis and controls. Server-side library and preprocessor remain in source repository."
     }
   ]
 }

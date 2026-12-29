@@ -22,6 +22,7 @@ One public GitHub Pages hub and tool directory for Kai Djuric’s browser-based 
 | Sirenic Engine | [./tools/sirenic-engine/](./tools/sirenic-engine/) | [Original](https://github.com/kajica2/sound-creator) | Browser Web Audio, stochastic controls, date-cycle modulation and local MP3 recording. |
 | Kinetic Affirmations | [./tools/kinetic-affirmations/](./tools/kinetic-affirmations/) | [Original](https://github.com/kajica2/affirmations) | Eight typography and reflection modes, paced reading, optional local sound and browser-local journaling. Reviewed source publicly distributed with authorization; original repository remains private. |
 | Media Merger | [./tools/media-merger/](./tools/media-merger/) | New browser edition | Video sequence recording with optional soundtrack; audio sequence/mix and stereo WAV; local-only. |
+| Shader Arsenal · Audio Demo | [./tools/shader-arsenal/](./tools/shader-arsenal/) | [Original public source](https://github.com/kajica2/shader-arsenal) | Standalone WebGL2 audio demo; 27 existing self-contained presets. Server library not copied. |
 
 ## Run locally
 
