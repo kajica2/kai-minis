@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "migration": "public client snapshots and explicitly authorized sound and typography tool source; originals preserved",
   "tools": [
     {
@@ -109,6 +109,13 @@
       "launch": "./tools/kinetic-affirmations/",
       "origin": "https://github.com/kajica2/affirmations",
       "notes": "Eight creative typography and reflection modes, optional local sound, paced reading and browser-local journaling. Original private repository unchanged; reviewed source and build authorized for public distribution."
+    },
+    {
+      "id": "media-merger",
+      "title": "Media Merger",
+      "launch": "./tools/media-merger/",
+      "origin": "https://kajica2.github.io/kai-minis/tools/media-merger/",
+      "notes": "New browser-local implementation of Kai’s Media Merger concept: video sequence preview and recording with optional soundtrack, audio sequencing or overlapping mix, trimming, clip gains and WAV export. No cloud service or native mobile app."
     }
   ]
 }

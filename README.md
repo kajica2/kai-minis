@@ -21,6 +21,7 @@ One public GitHub Pages hub and tool directory for Kai Djuric’s browser-based 
 | Sonic Weaver | [./tools/sonic-weaver/](./tools/sonic-weaver/) | [Original](https://github.com/kajica2/sonic-weaver) | Browser Web Audio, local presets and timed listening experiments; not a medical tool. |
 | Sirenic Engine | [./tools/sirenic-engine/](./tools/sirenic-engine/) | [Original](https://github.com/kajica2/sound-creator) | Browser Web Audio, stochastic controls, date-cycle modulation and local MP3 recording. |
 | Kinetic Affirmations | [./tools/kinetic-affirmations/](./tools/kinetic-affirmations/) | [Original](https://github.com/kajica2/affirmations) | Eight typography and reflection modes, paced reading, optional local sound and browser-local journaling. Reviewed source publicly distributed with authorization; original repository remains private. |
+| Media Merger | [./tools/media-merger/](./tools/media-merger/) | New browser edition | Video sequence recording with optional soundtrack; audio sequence/mix and stereo WAV; local-only. |
 
 ## Run locally
 
