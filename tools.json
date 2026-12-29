@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "migration": "public client snapshots; original hosts remain authoritative until release verified",
+  "version": 2,
+  "migration": "public client snapshots and explicitly authorized sound tool source; originals preserved",
   "tools": [
     {
       "id": "beatcanvas",
@@ -64,6 +64,44 @@
       "launch": "https://kajica2.github.io/music-editions/",
       "origin": "https://kajica2.github.io/music-editions/",
       "notes": "Canonical public score library remains separate; avoids duplicating PDFs."
+    },
+    {
+      "id": "liquid-glass",
+      "title": "Liquid Glass",
+      "launch": "./tools/liquid-glass/",
+      "origin": "https://github.com/kajica2/flexible-smart-videomaker",
+      "notes": "Live webcam effects, uploaded-video input and recording. WebGL2 and media permissions required."
+    },
+    {
+      "id": "image-to-3d",
+      "title": "Image to 3D",
+      "launch": "./tools/image-to-3d/",
+      "origin": "https://github.com/kajica2/image-to-3d",
+      "notes": "Extrude3D (silhouette STL/SVG) and LithoGen (height-map relief STL) share one launch page and mode navigation.",
+      "additionalOrigins": [
+        "https://github.com/kajica2/image-to-3ds"
+      ]
+    },
+    {
+      "id": "artists-script",
+      "title": "The Artist’s Script",
+      "launch": "./tools/artists-script/",
+      "origin": "https://github.com/kajica2/The-artist-script",
+      "notes": "Independent summaries and original procedural demonstrations; no book scans or reproduced artwork. Editorial fact checking is still recommended."
+    },
+    {
+      "id": "sonic-weaver",
+      "title": "Sonic Weaver",
+      "launch": "./tools/sonic-weaver/",
+      "origin": "https://github.com/kajica2/sonic-weaver",
+      "notes": "Browser Web Audio, local presets and timed listening experiments; not a medical tool."
+    },
+    {
+      "id": "sirenic-engine",
+      "title": "Sirenic Engine",
+      "launch": "./tools/sirenic-engine/",
+      "origin": "https://github.com/kajica2/sound-creator",
+      "notes": "Browser Web Audio, stochastic controls, date-cycle modulation and local MP3 recording."
     }
   ]
 }

@@ -1,0 +1,2597 @@
+/* =========================================================
+   styles.css  —  Native invisible UI
+   System font, no panels, no shadows, no glass, no borders.
+   Pure dark surface + white tint + accent color.
+   ========================================================= */
+
+:root {
+  /* Tell the browser which form controls to use; lets the OS pick
+     the right scrollbars, text selections, and form widgets. */
+  color-scheme: light dark;
+
+  /* ----- surfaces (iOS / Material 3 inspired) ----- */
+  --bg: #000;
+  --surface-1: rgba(28, 28, 30, 0.72);  /* top/bottom bars */
+  --surface-2: rgba(44, 44, 46, 0.92);  /* sheets, drawers */
+  --surface-3: rgba(58, 58, 60, 0.95);  /* elevated controls */
+  --hairline: rgba(255, 255, 255, 0.08);
+
+  /* ----- text / icons ----- */
+  --ink: #fff;
+  --ink-dim: rgba(235, 235, 245, 0.6);
+  --ink-faint: rgba(235, 235, 245, 0.3);
+  --ink-on-accent: #fff;
+
+  /* ----- accent (system blue) ----- */
+  --accent: #0a84ff;
+  --accent-2: #5e5ce6;
+  --accent-soft: rgba(10, 132, 255, 0.18);
+
+  /* ----- standard colors ----- */
+  --danger: #ff3b30;
+  --danger-press: #d70015;
+  --success: #30d158;
+
+  /* ----- tokens ----- */
+  --hairline-w: 0.5px;
+  --radius-pill: 999px;
+  --radius-chip: 8px;
+  --radius-sheet: 14px;
+  --radius-fab: 50%;
+
+  /* ----- motion ----- */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  /* iOS-style spring with a slight overshoot for "bouncy" elements
+     (sheet, drawer, FAB press, flash). */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+  --t-fast: 120ms;
+  --t-med: 200ms;
+  --t-slow: 320ms;
+  --ui-hide-ms: 4000;
+}
+
+/* =================================================================
+   LIGHT MODE — follow the system's prefers-color-scheme: light.
+   The camera/WebGL output stays full-bleed dark (it's a camera
+   preview, after all), but every UI surface, button, and piece of
+   text switches to a light system look.
+   ================================================================= */
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f2f2f7;
+    --surface-1: rgba(255, 255, 255, 0.78);
+    --surface-2: rgba(255, 255, 255, 0.94);
+    --surface-3: rgba(255, 255, 255, 1);
+    --hairline: rgba(60, 60, 67, 0.12);
+
+    --ink: #000;
+    --ink-dim: rgba(60, 60, 67, 0.7);
+    --ink-faint: rgba(60, 60, 67, 0.35);
+    --ink-on-accent: #fff;
+
+    --accent: #007aff;
+    --accent-2: #5856d6;
+    --accent-soft: rgba(0, 122, 255, 0.16);
+  }
+  /* The stage (camera viewfinder) stays dark so the user can see
+     the camera output clearly, but everything around it lightens. */
+  .stage { background: #f2f2f7; }
+  /* The status pills / bars get a light-tinted gradient instead of
+     the black gradient. */
+  .topbar { background: linear-gradient(to bottom, rgba(255,255,255,0.85), rgba(255,255,255,0)); }
+  .bottom-area { background: linear-gradient(to top, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0) 100%); }
+  /* Gallery thumb default background lightens */
+  .gallery-btn .thumb { background: rgba(0,0,0,0.08); }
+  /* Edge rail buttons in light mode */
+  .edge-btn { background: rgba(255,255,255,0.7); color: #000; border-color: rgba(0,0,0,0.1); }
+  .edge-btn:active { background: var(--accent); color: #fff; }
+  /* Filter chip inactive ico */
+  .filter-chip .ico { background: rgba(0,0,0,0.06); }
+  /* Toast */
+  .toast { background: rgba(20,20,20,0.92); color: #fff; }
+  /* Sheet close X position is still top-left */
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text",
+        "Roboto", "Segoe UI", system-ui, sans-serif;
+  letter-spacing: -0.01em;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+input, select { font: inherit; color: inherit; }
+
+/* =========================================================
+   APP SHELL
+   ========================================================= */
+.app {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+/* ----- top bar ----- */
+.topbar {
+  position: fixed;
+  top: 0; right: 0; left: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 12px 16px;
+  background: linear-gradient(to bottom, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0) 100%);
+  pointer-events: none;
+  transition: opacity var(--t-med) var(--ease);
+}
+.topbar > * { pointer-events: auto; }
+.topbar.is-hidden { opacity: 0; pointer-events: none; }
+
+/* The settings pill is a critical control — it should NEVER
+   auto-hide. It only disappears in clean mode (and re-appears
+   when the user exits clean mode). */
+.topbar #settingsBtn {
+  opacity: 1;
+}
+body.clean-mode .topbar { opacity: 0; pointer-events: none; }
+
+.topbar-right {
+  display: flex; align-items: center; gap: 8px;
+}
+/* Settings pill: a small glass button in the top-right corner */
+#settingsBtn {
+  width: 38px; height: 38px;
+  background: rgba(0, 0, 0, 0.45);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  backdrop-filter: blur(14px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #fff;
+  opacity: 1;
+}
+#settingsBtn:active { background: rgba(255, 255, 255, 0.18); }
+
+/* iOS-style aspect pill (top-left) */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-1);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  font-variant-numeric: tabular-nums;
+}
+.pill svg { width: 14px; height: 14px; opacity: 0.8; }
+.pill .pill-size {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.pill .pill-sep {
+  color: var(--ink-faint);
+  font-weight: 400;
+  margin: 0 1px;
+}
+.pill .pill-ratio {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-dim);
+  letter-spacing: 0.02em;
+}
+
+/* M3 SegmentedButton (Video | Photo) */
+.segmented {
+  display: inline-flex;
+  background: var(--surface-1);
+  border-radius: 8px;
+  padding: 2px;
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+}
+.segmented button {
+  height: 24px;
+  padding: 0 11px;
+  border-radius: 6px;
+  color: var(--ink-dim);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.segmented button.is-on {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+
+/* icon button (round, ghost) */
+.icon-btn {
+  width: 44px; height: 44px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: var(--radius-fab);
+  background: transparent;
+  color: var(--ink);
+  position: relative;
+  transition: opacity var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+  opacity: 0.7;
+  -webkit-tap-highlight-color: transparent;
+}
+.icon-btn:active, .icon-btn.is-pressed { opacity: 1; background: var(--surface-3); }
+.icon-btn.is-on { opacity: 1; }
+.icon-btn.is-on .ico { color: #fff; }
+.icon-btn.is-on .ico svg { stroke: #fff; }
+.icon-btn.is-on::after {
+  content: "";
+  position: absolute;
+  bottom: 4px; left: 50%;
+  transform: translateX(-50%);
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.icon-btn .ico { width: 22px; height: 22px; display: grid; place-items: center; }
+.icon-btn .ico svg { width: 22px; height: 22px; color: currentColor; }
+
+/* the small floating round buttons on right edge */
+.edge-btn {
+  width: 40px; height: 40px;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  border: 0.5px solid rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  opacity: 0.7;
+}
+.edge-btn:active { background: var(--accent); opacity: 1; }
+.edge-btn.is-on { background: var(--accent); color: #fff; opacity: 1; }
+.edge-btn .ico { width: 18px; height: 18px; }
+.edge-btn .ico svg { width: 18px; height: 18px; }
+
+/* Debug button is dim until the user looks for it (alpha 20%).
+   Becomes fully opaque on hover, press, or when the HUD is on.
+   Sits below the explicit .edge-btn rules so it wins on equal
+   specificity (later-in-source-order). */
+#debugBtn {
+  opacity: 0.2;
+  transition: opacity 160ms ease, background 160ms ease;
+}
+#debugBtn:hover,
+#debugBtn:focus-visible {
+  opacity: 1;
+}
+#debugBtn:active,
+#debugBtn.is-on {
+  opacity: 1;
+}
+
+/* =========================================================
+   STAGE
+   ========================================================= */
+.stage {
+  position: fixed;   /* edge-to-edge: fills the entire viewport */
+  inset: 0;
+  background: var(--bg);
+  overflow: hidden;
+  z-index: 1;        /* sits behind all UI chrome */
+}
+
+.stage-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none; /* taps fall through to the edge rail / settings */
+}
+
+.stage-frame > video#cam,
+.stage-frame > canvas#gl {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none; /* taps fall through to the stage-frame / edge rail */
+}
+
+.stage-frame > video#cam {
+  opacity: 0;          /* normally hidden, shown during A/B compare */
+  z-index: 1;
+}
+.stage-frame > canvas#gl {
+  z-index: 2;
+}
+
+/* Teleprompter overlay canvas: above the WebGL canvas in z-order so
+   the user sees the text, but the recorder's canvas.captureStream()
+   only sees #gl (not this layer).  pointer-events:none so taps fall
+   through to the canvas beneath for the puppet-lunge trigger. */
+.stage-frame > canvas#overlayText {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  z-index: 3;
+  pointer-events: none;
+  user-select: none;
+  transition: opacity 180ms ease-out;
+}
+
+/* =========================================================
+   RIGHT-EDGE FLOATING CONTROLS
+   ========================================================= */
+.edge-rail {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  z-index: 40; /* above .stage-frame (which creates a stacking context) */
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: top var(--t-med) var(--ease), opacity var(--t-med) var(--ease);
+}
+.edge-rail.is-hidden { opacity: 0; pointer-events: none; }
+
+/* When the user hovers/touches the text button (or any other rail
+   button) the rail must stay visible and clickable, even if the
+   global 4s UI-hide timer is mid-flight. */
+.edge-rail:hover,
+.edge-rail:focus-within,
+.edge-rail.is-pinned {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* When the bottom options panel is expanded (FX/BLEND/COMBO rows
+   open), shift the right rail UP into the empty space of the video
+   viewport so it no longer overlaps the rightmost grid items. The
+   rail also goes a bit dimmer so it's clearly secondary. */
+body.has-secondary-rows .edge-rail {
+  top: 28%;
+  opacity: 0.7;
+}
+
+/* =========================================================
+   BOTTOM AREA: filter strip + bottom bar + FAB
+   ========================================================= */
+.bottom-area {
+  position: fixed;   /* floats above the edge-to-edge stage */
+  left: 0; right: 0; bottom: 0;
+  z-index: 30;       /* above the stage (z=1), below modals (z>=50) */
+  background: linear-gradient(to top, rgba(0,0,0,0.65) 0%, rgba(0,0,0,0) 100%);
+  padding: 0 0 env(safe-area-inset-bottom, 0);
+  transition: opacity var(--t-med) var(--ease);
+}
+
+/* ----- filter strip (horizontal scroll, icon + name) ----- */
+.filter-strip {
+  display: flex;
+  gap: 8px;
+  padding: 4px 12px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  scroll-snap-type: x proximity;
+  position: relative;
+}
+.filter-strip[hidden] { display: none; }
+.filter-strip::-webkit-scrollbar { display: none; }
+
+/* When the right-edge rail is visible, leave a clear gutter on the
+   right side so the last grid item isn't covered. The 64px ≈ 6 buttons
+   in the rail plus padding. */
+body.has-secondary-rows .filter-strip {
+  padding-right: 64px;
+}
+
+/* Row label (small chip on the left of each row) */
+.filter-strip::before {
+  content: attr(data-label);
+  flex: 0 0 auto;
+  align-self: center;
+  padding: 0 8px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  border-radius: 999px;
+  background: rgba(255,255,255,0.04);
+}
+
+.filter-chip {
+  flex: 0 0 auto;
+  scroll-snap-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 64px;
+  padding: 8px 4px;
+  border-radius: var(--radius-chip);
+  color: var(--ink-dim);
+  background: transparent;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  transition: color var(--t-fast) var(--ease), transform var(--t-med) var(--ease);
+  white-space: nowrap;
+  overflow: visible;  /* allow the active ring to extend outside the chip */
+  text-overflow: ellipsis;
+  position: relative;
+}
+.filter-chip .ico {
+  width: 38px; height: 38px;
+  display: grid; place-items: center;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.08);
+  transition: background var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), transform var(--t-med) var(--ease);
+}
+.filter-chip .ico svg { width: 22px; height: 22px; color: currentColor; }
+.filter-chip.is-on { color: var(--ink); }
+.filter-chip.is-on .ico {
+  background: var(--accent);
+  color: var(--ink-on-accent);
+  /* Bright accent ring + gentle scale-up so the active preset
+     stands out vividly from the carousel. */
+  box-shadow:
+    0 0 0 2px var(--accent),
+    0 0 0 4px var(--accent-soft),
+    0 4px 16px rgba(0, 0, 0, 0.35);
+  transform: scale(1.12);
+}
+.filter-chip.is-on span:not(.ico) {
+  color: var(--accent);
+  font-weight: 700;
+}
+.filter-chip:active { transform: scale(0.95); }
+
+/* Smaller chips for the secondary rows (Effects / Blends / Combos) */
+#effectsStrip .filter-chip,
+#blendsStrip .filter-chip,
+#combosStrip .filter-chip {
+  width: 60px;
+  padding: 6px 2px;
+}
+#effectsStrip .filter-chip .ico,
+#blendsStrip .filter-chip .ico,
+#combosStrip .filter-chip .ico {
+  width: 30px; height: 30px;
+}
+#effectsStrip .filter-chip .ico svg,
+#blendsStrip .filter-chip .ico svg,
+#combosStrip .filter-chip .ico svg {
+  width: 18px; height: 18px;
+}
+#effectsStrip .filter-chip span,
+#blendsStrip .filter-chip span,
+#combosStrip .filter-chip span {
+  font-size: 8px;
+}
+
+/* flip button in the bottom bar (iOS-style) */
+.flip-btn {
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.5);
+  border: 0.5px solid rgba(255, 255, 255, 0.15);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+  opacity: 0.85;
+}
+.flip-btn:active { background: var(--accent); transform: scale(0.92); opacity: 1; }
+.flip-btn.is-on { background: var(--accent); color: #fff; opacity: 1; }
+.flip-btn .ico { width: 22px; height: 22px; }
+.flip-btn .ico svg { width: 22px; height: 22px; color: currentColor; }
+
+/* ----- bottom bar (gallery + FAB) ----- */
+.bottombar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 28px 18px;
+  min-height: 88px;
+  pointer-events: none;
+}
+.bottombar > * { pointer-events: auto; }
+
+.bottombar-left, .bottombar-right {
+  flex: 1;
+  display: flex;
+}
+.bottombar-left { justify-content: flex-start; }
+.bottombar-right { justify-content: flex-end; }
+
+/* gallery thumbnail */
+.gallery-btn {
+  position: relative;
+  width: 44px; height: 44px;
+  display: grid; place-items: center;
+  background: transparent;
+  color: var(--ink);
+  opacity: 0.85;
+}
+.gallery-btn .thumb {
+  width: 36px; height: 36px;
+  border-radius: 6px;
+  background: rgba(255,255,255,0.08);
+  background-size: cover;
+  background-position: center;
+  border: 0.5px solid rgba(255,255,255,0.15);
+}
+.gallery-btn.is-on { color: var(--accent); }
+.gallery-btn.is-on .ico,
+.gallery-btn.is-on svg { color: var(--accent); }
+.gallery-btn:active .thumb { opacity: 0.6; }
+.gallery-btn .count {
+  position: absolute;
+  top: 0; right: 0;
+  min-width: 18px; height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  display: grid; place-items: center;
+  line-height: 1;
+}
+.gallery-btn .count.is-zero { display: none; }
+
+/* ----- shutter FAB (the hero) ----- */
+.shutter {
+  width: 72px; height: 72px;
+  border-radius: var(--radius-fab);
+  background: transparent;
+  border: 3px solid #fff;
+  padding: 0;
+  display: grid; place-items: center;
+  cursor: pointer;
+  transition: transform var(--t-fast) var(--ease);
+  -webkit-tap-highlight-color: transparent;
+  margin: 0 auto;
+  flex: 0 0 auto;
+}
+.shutter .shutter-dot {
+  width: 56px; height: 56px;
+  border-radius: 50%;
+  background: var(--danger);
+  transition: border-radius var(--t-med) var(--ease), transform var(--t-med) var(--ease);
+}
+.shutter.is-recording .shutter-dot {
+  width: 24px; height: 24px;
+  border-radius: 4px;
+}
+.shutter:active { transform: scale(0.92); }
+
+/* The shutter button is no longer the primary recording control.
+   Stop + restart (.rec-controls below) live at the bottom
+   permanently, sized small. The shutter stays rendered (for layout
+   stability) but is hidden in all states. */
+.shutter { display: none !important; }
+/* Recording-only controls: stop + restart. Sit in the bottom-area
+   center, always visible. Idle tap = no-op (JS guards) so leaving
+   them visible at rest is intentional — the user can see the
+   affordance instead of having to discover it via clean mode. */
+.rec-controls {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  gap: 14px;
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity var(--t-med) var(--ease);
+  z-index: 5;
+}
+.rec-ctrl {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  border: 0.5px solid rgba(255, 255, 255, 0.12);
+  display: grid;
+  place-items: center;
+  -webkit-backdrop-filter: blur(10px) saturate(180%);
+  backdrop-filter: blur(10px) saturate(180%);
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+  transition: transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1),
+              background 160ms ease;
+}
+.rec-ctrl:active { transform: scale(0.9); }
+.rec-stop {
+  color: #4ade80;          /* idle = play-start glyph, green */
+  border-color: rgba(74, 222, 128, 0.35);
+}
+.rec-stop:active { background: rgba(74, 222, 128, 0.18); }
+.rec-stop.is-recording {
+  color: #ff5b5b;          /* recording = red stop-square */
+  border-color: rgba(255, 91, 91, 0.35);
+}
+.rec-stop.is-recording:active { background: rgba(255, 91, 91, 0.25); }
+.rec-restart {
+  color: #7df9ff;
+  border-color: rgba(125, 249, 255, 0.35);
+}
+.rec-restart:active { background: rgba(125, 249, 255, 0.18); }
+
+/* photo mode: same shape but filled white */
+.shutter.is-photo {
+  border-color: #fff;
+}
+.shutter.is-photo .shutter-dot {
+  background: #fff;
+  width: 58px; height: 58px;
+}
+.shutter.is-photo:active .shutter-dot { transform: scale(0.88); }
+
+/* record timer (top-center floating) */
+/* =========================================================
+   LIVE STATUS BAR (top-center, always visible)
+   Sits just below the top bar. Shows:
+   • aspect pill (1080×1920 · 9:16) — informational
+   • a red dot when recording, dim ring when idle
+   • the running time (counts up from 00:00.0)
+   • AUDIO 10-bar level meter
+   • FX 10-bar level meter
+   Hides in clean mode.
+   ========================================================= */
+.rec-timer {
+  position: fixed;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 28;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px;
+  border-radius: 20px;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  -webkit-backdrop-filter: blur(8px) saturate(180%);
+  backdrop-filter: blur(8px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: opacity 240ms ease, transform 240ms ease;
+}
+.rec-timer .aspect-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.85);
+  padding-right: 10px;
+  border-right: 1px solid rgba(255, 255, 255, 0.18);
+  margin-right: 2px;
+}
+.rec-timer .aspect-info .pill-size { font-weight: 700; }
+.rec-timer .aspect-info .pill-sep { opacity: 0.5; }
+.rec-timer .aspect-info .pill-ratio { opacity: 0.85; }
+.rec-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: transparent;
+  border: 1.5px solid rgba(255, 255, 255, 0.5);
+  flex-shrink: 0;
+  transition: background 200ms ease, border-color 200ms ease;
+}
+.rec-timer.is-on .rec-dot {
+  background: var(--danger, #ff3b30);
+  border-color: var(--danger, #ff3b30);
+  animation: pulse 1s infinite;
+}
+.rec-time {
+  letter-spacing: 0.5px;
+  font-size: 13px;
+  min-width: 56px;
+  text-align: center;
+}
+.rec-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-left: 4px;
+  padding-left: 10px;
+  border-left: 1px solid rgba(255, 255, 255, 0.15);
+}
+.rec-strip .act-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 9px;
+  letter-spacing: 0.5px;
+  color: rgba(255, 255, 255, 0.7);
+  font-weight: 600;
+}
+.rec-strip .act-label {
+  width: 36px;
+  text-align: right;
+  flex-shrink: 0;
+}
+.rec-strip .act-bars {
+  display: flex;
+  gap: 1.5px;
+}
+.rec-strip .act-bars span {
+  width: 4px;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 1px;
+  transition: background 60ms linear;
+}
+.rec-strip .act-bars span.is-on {
+  background: var(--accent, #4f8cff);
+  box-shadow: 0 0 4px var(--accent, #4f8cff);
+}
+.rec-strip .act-row[data-id="fx"] .act-bars span.is-on {
+  background: #ff6b9d;
+  box-shadow: 0 0 4px #ff6b9d;
+}
+@keyframes pulse { 50% { opacity: 0.3; } }
+
+/* =========================================================
+   "Tap to enable mic" affordance — shown until the user
+   grants microphone permission. Sits inside .rec-timer to
+   the right of the AUDIO bars. Subtle, pulsing dot; full
+   48px hit target so a thumb can land it cleanly.
+   ========================================================= */
+.mic-pill {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  margin-left: 6px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 200, 80, 0.35);
+  background: rgba(255, 200, 80, 0.16);
+  color: rgba(255, 220, 140, 0.95);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  font-family: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 200ms ease, transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1), background 160ms ease;
+  position: relative;
+}
+.mic-pill.is-on { display: inline-flex; }
+.mic-pill:active { transform: scale(0.97); background: rgba(255, 200, 80, 0.28); }
+.mic-pill.is-pending { opacity: 0.6; pointer-events: none; }
+.mic-pill-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 200, 80, 0.95);
+  box-shadow: 0 0 6px rgba(255, 200, 80, 0.6);
+  animation: pulse 1.4s infinite;
+}
+
+/* Hide the whole status bar in clean mode */
+body.clean-mode .rec-timer {
+  opacity: 0;
+  transform: translateX(-50%) translateY(-20px);
+  pointer-events: none;
+}
+
+/* =========================================================
+   BOTTOM SHEET (settings — effects/blends/overlays/sliders)
+   ========================================================= */
+/* =========================================================
+   SETTINGS OVERLAY MODAL (centered, draggable)
+   A floating glass panel in the middle of the viewport, NOT a
+   bottom sheet. Each tab (Effects/Blends/Overlay/Sliders) is a
+   real overlay panel inside the modal. Click outside (backdrop)
+   to close. Drag the header to reposition.
+   ========================================================= */
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 280ms ease;
+  pointer-events: none;
+}
+.sheet.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  transition: opacity 240ms ease;
+  cursor: pointer;
+}
+.sheet.is-open .sheet-backdrop { opacity: 1; }
+
+.sheet-panel {
+  position: relative;
+  width: min(440px, 92vw);
+  max-width: 92vw;
+  max-height: 78vh;
+  display: flex;
+  flex-direction: column;
+  background: rgba(18, 18, 22, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  backdrop-filter: blur(30px) saturate(180%);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+  transform: scale(0.92) translateY(20px);
+  transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  overflow: hidden;
+  user-select: none;
+}
+.sheet.is-open .sheet-panel {
+  transform: scale(1) translateY(0);
+}
+
+.sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px 8px;
+  cursor: grab;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  flex-shrink: 0;
+}
+.sheet-header:active { cursor: grabbing; }
+.sheet-title {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  color: rgba(255, 255, 255, 0.9);
+  text-transform: uppercase;
+}
+
+.sheet-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 8px 12px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  flex-shrink: 0;
+  background: rgba(0, 0, 0, 0.15);
+}
+.sheet-tab {
+  flex: 1 1 0;
+  min-height: 48px;        /* A5: ≥48 hit target per Apple/Material HIG */
+  padding: 12px 6px;       /* breathing room inside the pill */
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  border-radius: 8px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 160ms ease, color 160ms ease;
+}
+.sheet-tab.is-on {
+  background: var(--accent, #4f8cff);
+  color: #fff;
+}
+
+.sheet-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 12px 14px max(16px, env(safe-area-inset-bottom));
+  -webkit-overflow-scrolling: touch;
+}
+
+.sheet-close {
+  width: 48px;             /* A1/A6: ≥48 hit target */
+  height: 48px;
+  border: none;
+  background: rgba(255, 255, 255, 0.08);   /* A1: a touch brighter so it's discoverable */
+  color: rgba(255, 255, 255, 0.95);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 160ms ease, color 160ms ease, transform 120ms ease;
+}
+.sheet-close:active {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+  transform: scale(0.94);
+}
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border-radius: 7px;
+  position: relative;
+}
+.sheet-tab.is-on { color: var(--ink); }
+.sheet-tab.is-on::after {
+  content: "";
+  position: absolute;
+  left: 14px; right: 14px; bottom: -1px;
+  height: 2px;
+  background: var(--accent);
+  border-radius: 1px;
+}
+
+.sheet-body {
+  /* The sheet body grows to fill remaining height (after tabs) and
+     scrolls vertically when content overflows the 45vh cap. */
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px;
+  scrollbar-width: thin;
+}
+.sheet-body::-webkit-scrollbar { width: 4px; }
+.sheet-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 2px; }
+
+.sheet-section-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin: 12px 4px 6px;
+}
+.sheet-section-title:first-child { margin-top: 0; }
+
+/* icon strip (inside the sheet) */
+.icon-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* FX tab: per-chip group stack. Each chip sits on top of its own
+   intensity slider, so the user always sees the precise control
+   right under the chip it tunes. */
+.fx-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fx-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+@media (prefers-color-scheme: dark) {
+  .fx-group { background: rgba(255, 255, 255, 0.03); }
+}
+/* Within a fx-group, the icon-btn needs the chip treatment it
+   otherwise gets only inside .icon-strip. */
+.fx-group .icon-btn {
+  width: 56px;
+  height: 56px;
+  background: transparent;
+  opacity: 0.55;
+  flex-direction: column;
+  gap: 2px;
+}
+.fx-group .icon-btn .ico { width: 28px; height: 28px; }
+.fx-group .icon-btn .ico svg { width: 18px; height: 18px; }
+.fx-group .icon-btn .label {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.fx-group .icon-btn.is-on {
+  opacity: 1;
+  background: var(--accent);
+  color: #fff;
+}
+.fx-group .icon-btn.is-on .ico svg { stroke: #fff; }
+/* Channel Mix row exposes the mode label in plain text, not %.
+   The standard .slider-val inherits tabular-nums which is fine for
+   the % rows; for the categorical mode label we keep that. */
+
+/* Per-FX intensity section: a labeled subsection under the FX
+   chip strip. Sliders are disabled (greyed) when their effect
+   chip is off. */
+.fx-intensity-section {
+  margin-top: 14px;
+  padding: 12px 12px 4px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+@media (prefers-color-scheme: dark) {
+  .fx-intensity-section { background: rgba(255, 255, 255, 0.04); }
+}
+.fx-intensity-row {
+  opacity: 1;
+  transition: opacity 160ms ease;
+}
+.fx-intensity-row.is-off,
+.fx-chip-slider.is-off {
+  opacity: 0.42;
+}
+.fx-intensity-row.is-off input[type="range"],
+.fx-chip-slider.is-off input[type="range"] {
+  /* Native disabled styling varies wildly across browsers;
+     neutralize + dim the track. */
+  filter: saturate(0.2);
+  cursor: not-allowed;
+}
+.fx-intensity-row.is-off .slider-val,
+.fx-chip-slider.is-off .slider-val {
+  opacity: 0.5;
+}
+
+/* FX Master — header label + hint above the master slider row */
+.fx-intensity-head {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.7);
+  margin-bottom: 2px;
+}
+.fx-intensity-hint {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.45);
+  margin-bottom: 4px;
+  line-height: 1.35;
+}
+.fx-master-row label { font-weight: 600; }
+
+/* FX evolving switch — sits below the FX Master card.
+   A small label + on/off pill (track + knob) styled in the same
+   family as the existing intensity rows but visually distinct so
+   it reads as a toggle rather than a continuous control. */
+.fx-evolve-section {
+  padding-top: 6px;
+}
+.fx-evolve-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+}
+.fx-evolve-title {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.85);
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1.3;
+}
+.fx-evolve-switch {
+  flex: 0 0 auto;
+  position: relative;
+  width: 44px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.fx-evolve-track {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  transition: background var(--t-fast) var(--ease);
+}
+.fx-evolve-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  transition: transform var(--t-fast) var(--ease);
+}
+.fx-evolve-switch.is-on .fx-evolve-track {
+  background: var(--accent, #4f8cff);
+}
+.fx-evolve-switch.is-on .fx-evolve-knob {
+  transform: translateX(20px);
+}
+.fx-evolve-switch:focus-visible {
+  outline: 2px solid var(--accent, #4f8cff);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+/* FX auto-assign section inside the Sliders tab */
+.fx-auto-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-bottom: 14px;
+}
+.fx-auto-row.is-off {
+  opacity: 0.42;
+}
+.fx-auto-row.is-off input[type="range"] {
+  filter: saturate(0.2);
+  cursor: not-allowed;
+}
+.fx-auto-row.is-off .slider-val {
+  opacity: 0.5;
+}
+.fx-auto-empty {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.45);
+  padding: 6px 4px;
+  font-style: italic;
+}
+.sheet-section-spacer { margin-top: 4px; }
+
+/* When the user drops the FX Master to 0, dim the entire FX
+   intensity section to make the muted state visually obvious. */
+body.is-fx-muted .fx-intensity-section,
+body.is-fx-muted .fx-auto-section {
+  opacity: 0.5;
+  transition: opacity 200ms ease;
+}
+.icon-strip .icon-btn {
+  width: 56px; height: 56px;
+  background: transparent;
+  opacity: 0.55;
+  flex-direction: column;
+  gap: 2px;
+}
+.icon-strip .icon-btn .ico { width: 28px; height: 28px; }
+.icon-strip .icon-btn.is-on {
+  opacity: 1;
+  background: var(--accent);
+  color: #fff;
+}
+.icon-strip .icon-btn.is-on .ico svg { stroke: #fff; }
+.icon-strip .icon-btn .label {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* M3 sliders */
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 4px;
+}
+.slider-row label {
+  flex: 0 0 90px;
+  font-size: 12px;
+  color: var(--ink-dim);
+  font-weight: 500;
+}
+.slider-row .slider-val {
+  flex: 0 0 36px;
+  text-align: right;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+input[type="range"] {
+  flex: 1;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  height: 24px;
+  margin: 0;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  background: rgba(255,255,255,0.15);
+  border-radius: 2px;
+}
+input[type="range"]::-moz-range-track {
+  height: 4px;
+  background: rgba(255,255,255,0.15);
+  border-radius: 2px;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  margin-top: -8px;
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  border: 0;
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+}
+
+/* =========================================================
+   TOAST
+   ========================================================= */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 120px;
+  transform: translateX(-50%);
+  z-index: 100;
+  padding: 8px 16px;
+  background: rgba(20, 20, 20, 0.92);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: var(--radius-pill);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t-med) var(--ease);
+  max-width: 80vw;
+  text-align: center;
+}
+.toast.is-on { opacity: 1; }
+
+/* =========================================================
+   RECORDINGS DRAWER (slide-up from gallery button)
+   ========================================================= */
+.drawer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t-med) var(--ease);
+}
+.drawer.is-open { opacity: 1; pointer-events: auto; }
+.drawer-panel {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  max-height: 80vh;
+  background: var(--surface-2);
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  backdrop-filter: blur(30px) saturate(180%);
+  transform: translateY(100%);
+  transition: transform var(--t-slow) var(--ease);
+  display: flex;
+  flex-direction: column;
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+.drawer.is-open .drawer-panel { transform: translateY(0); }
+/* Same spring easing for the drawer */
+.drawer .drawer-panel { transition: transform 420ms var(--ease-spring); }
+/* drawer is its own backdrop (rgba) so clicks anywhere outside the panel dismiss */
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 16px 8px;
+  position: relative;
+}
+.drawer-header h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+/* The X close button is positioned in the top-LEFT (overrides the
+   default top-RIGHT that the .sheet-close rule sets). */
+.drawer-header .sheet-close { left: 6px; right: auto; }
+.drawer-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rec-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border-radius: 10px;
+  background: rgba(255,255,255,0.04);
+}
+.rec-item .rec-thumb {
+  width: 64px; height: 64px;
+  border-radius: 8px;
+  background: #000;
+  background-size: cover;
+  background-position: center;
+  flex: 0 0 64px;
+}
+.rec-item .rec-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.rec-item .rec-name {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rec-item .rec-meta {
+  font-size: 11px;
+  color: var(--ink-dim);
+  font-variant-numeric: tabular-nums;
+}
+.rec-item .rec-actions {
+  display: flex;
+  gap: 4px;
+}
+.rec-item .rec-actions .icon-btn { width: 36px; height: 36px; }
+
+/* =========================================================
+   THEME SHEET (gear icon) — REMOVED 2026-07-12
+   Theme switching was deprecated (ARCHITECTURE.md notes it).
+   The .theme-grid, .theme-tile, .theme-tile.is-on selectors had
+   no HTML/JS consumers; deleting them to slim the stylesheet.
+   ========================================================= */
+
+/* =========================================================
+   STOP BUTTON (no longer used; stop is the bottom FAB shutter)
+   Kept as a class hook in case we add explicit stop controls later.
+   ========================================================= */
+.stop-btn { display: none; }
+
+/* =========================================================
+   MISC HELPERS
+   ========================================================= */
+.is-hidden { opacity: 0 !important; pointer-events: none !important; }
+
+/* Recording countdown (last 5s of 27s cap) */
+.record-countdown {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%) scale(0.4);
+  z-index: 9;
+  font-size: 160px;
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 0 60px rgba(0,0,0,0.6), 0 8px 24px rgba(0,0,0,0.5);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms var(--ease-smooth), transform 280ms var(--ease-spring);
+}
+.record-countdown.is-on {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+.record-countdown.is-pulse {
+  transform: translate(-50%, -50%) scale(0.88);
+}
+
+/* Recording fade-to-black (last 3s of 27s cap) */
+.record-fade {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms linear;
+}
+.record-fade.is-on { opacity: 1; }
+
+.filter-flash {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 7;
+  padding: 10px 22px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  border-radius: 999px;
+  -webkit-backdrop-filter: blur(10px) saturate(180%);
+  backdrop-filter: blur(10px) saturate(180%);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0.85);
+  transition: opacity 180ms var(--ease-smooth), transform 320ms var(--ease-spring);
+  white-space: nowrap;
+}
+.filter-flash.is-on {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+.show-ui-hint {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8;
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.25);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t-med) var(--ease);
+}
+.app.ui-hidden .show-ui-hint { opacity: 1; }
+/* also a faint center indicator */
+.app.ui-hidden::after {
+  content: "";
+  position: fixed;
+  top: 16px; left: 50%;
+  transform: translateX(-50%);
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+  z-index: 8;
+  animation: pulse 2.4s infinite;
+  pointer-events: none;
+}
+.rec-tile-access { padding: 8px 6px 4px; }
+
+/* Legacy .glass and .panel utility classes were deprecated —
+   preserved here as no-ops for one release in case any older
+   markup still references them, then can be deleted in a later
+   sweep after a full visual regression pass. */
+.glass { /* fallback no-op */ }
+.panel { /* fallback no-op */ }
+
+/* mobile: smaller filter chip, compact spacing */
+@media (max-width: 720px) {
+  .filter-chip { width: 56px; }
+  .filter-chip .ico { width: 34px; height: 34px; }
+  .filter-chip .ico svg { width: 20px; height: 20px; }
+  .filter-chip span { font-size: 9px; }
+  .topbar { padding: 0 8px; }
+  .icon-btn { width: 40px; height: 40px; }
+  .icon-btn .ico { width: 20px; height: 20px; }
+  .icon-btn .ico svg { width: 20px; height: 20px; }
+  .edge-btn { width: 44px; height: 44px; }
+  .edge-btn .ico { width: 20px; height: 20px; }
+  .edge-btn .ico svg { width: 20px; height: 20px; }
+  .shutter { width: 64px; height: 64px; border-width: 3px; }
+  .shutter .shutter-dot { width: 50px; height: 50px; }
+  .shutter.is-photo .shutter-dot { width: 52px; height: 52px; }
+  .bottombar { padding: 4px 16px 14px; min-height: 80px; }
+  .edge-rail { right: 8px; gap: 6px; }
+  .topbar { height: 52px; }
+  /* G2 fix lives AFTER the base .debug-hud rule below — source
+     order matters here because both rules have equal specificity. */
+}
+
+/* ============================================================
+   Custom palette panel
+   ============================================================ */
+.palette-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 4px 4px 8px;
+}
+.palette-head { padding: 2px 4px; }
+.palette-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.palette-sub {
+  font-size: 12px;
+  color: var(--ink-2, rgba(0,0,0,0.55));
+  margin-top: 2px;
+  line-height: 1.35;
+}
+@media (prefers-color-scheme: dark) {
+  .palette-sub { color: rgba(255,255,255,0.55); }
+}
+.palette-capture-row {
+  display: flex;
+  gap: 8px;
+}
+.palette-capture-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  border-radius: 22px;
+  border: 0;
+  background: var(--accent, #0a84ff);
+  color: var(--accent-fg, #fff);
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1), filter 160ms ease-out;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.18);
+  -webkit-tap-highlight-color: transparent;
+}
+.palette-capture-btn:active { transform: scale(0.97); }
+.palette-capture-btn .ico { width: 18px; height: 18px; }
+.palette-capture-btn .ico svg { width: 18px; height: 18px; }
+
+.palette-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  min-height: 60px;
+  align-items: center;
+}
+.palette-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  font-size: 12px;
+  color: var(--ink-2, rgba(0,0,0,0.45));
+  padding: 12px 8px;
+  background: rgba(0,0,0,0.04);
+  border-radius: 10px;
+  line-height: 1.4;
+}
+@media (prefers-color-scheme: dark) {
+  .palette-empty { background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.5); }
+}
+.palette-swatch {
+  position: relative;
+  height: 56px;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);
+  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1),
+              border-color 180ms ease-out;
+}
+.palette-swatch:active { transform: scale(0.94); }
+.palette-swatch.is-applied {
+  border-color: var(--ink);
+  transform: scale(1.04);
+}
+.palette-swatch.is-applied::after {
+  content: "✓";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: rgba(255,255,255,0.95);
+  font-size: 22px;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.35);
+}
+
+.palette-actions {
+  display: flex;
+  justify-content: center;
+  padding-top: 4px;
+}
+.palette-action-btn {
+  background: transparent;
+  border: 0;
+  color: var(--ink-2, rgba(0,0,0,0.55));
+  font-size: 13px;
+  font-family: inherit;
+  padding: 8px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (prefers-color-scheme: dark) {
+  .palette-action-btn { color: rgba(255,255,255,0.55); }
+}
+.palette-action-btn:active { background: rgba(0,0,0,0.05); }
+@media (prefers-color-scheme: dark) {
+  .palette-action-btn:active { background: rgba(255,255,255,0.08); }
+}
+
+/* ============================================================
+   Custom palette panel
+   ============================================================ */
+.palette-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 4px 4px 8px;
+}
+.palette-head { padding: 2px 4px; }
+.palette-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.palette-sub {
+  font-size: 12px;
+  color: var(--ink-2, rgba(0,0,0,0.55));
+  margin-top: 2px;
+  line-height: 1.35;
+}
+@media (prefers-color-scheme: dark) {
+  .palette-sub { color: rgba(255,255,255,0.55); }
+}
+.palette-capture-row {
+  display: flex;
+  gap: 8px;
+}
+.palette-capture-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  border-radius: 22px;
+  border: 0;
+  background: var(--accent, #0a84ff);
+  color: var(--accent-fg, #fff);
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1), filter 160ms ease-out;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.18);
+  -webkit-tap-highlight-color: transparent;
+}
+.palette-capture-btn:active { transform: scale(0.97); }
+.palette-capture-btn .ico { width: 18px; height: 18px; }
+.palette-capture-btn .ico svg { width: 18px; height: 18px; }
+
+.palette-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  min-height: 60px;
+  align-items: center;
+}
+.palette-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  font-size: 12px;
+  color: var(--ink-2, rgba(0,0,0,0.45));
+  padding: 12px 8px;
+  background: rgba(0,0,0,0.04);
+  border-radius: 10px;
+  line-height: 1.4;
+}
+@media (prefers-color-scheme: dark) {
+  .palette-empty { background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.5); }
+}
+.palette-swatch {
+  position: relative;
+  height: 56px;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);
+  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1),
+              border-color 180ms ease-out;
+}
+.palette-swatch:active { transform: scale(0.94); }
+.palette-swatch.is-applied {
+  border-color: var(--ink);
+  transform: scale(1.04);
+}
+.palette-swatch.is-applied::after {
+  content: "\2713";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: rgba(255,255,255,0.95);
+  font-size: 22px;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.35);
+}
+
+.palette-actions {
+  display: flex;
+  justify-content: center;
+  padding-top: 4px;
+}
+.palette-action-btn {
+  background: transparent;
+  border: 0;
+  color: var(--ink-2, rgba(0,0,0,0.55));
+  font-size: 13px;
+  font-family: inherit;
+  padding: 8px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (prefers-color-scheme: dark) {
+  .palette-action-btn { color: rgba(255,255,255,0.55); }
+}
+.palette-action-btn:active { background: rgba(0,0,0,0.05); }
+@media (prefers-color-scheme: dark) {
+  .palette-action-btn:active { background: rgba(255,255,255,0.08); }
+}
+
+/* ============================================================
+   Filter strip animations
+   - chips enter with a staggered spring
+   - active chip has a continuous gentle "breathing" ring
+   - secondary rows slide in from below when the user expands them
+   ============================================================ */
+@keyframes chipPop {
+  0%   { opacity: 0; transform: translateY(12px) scale(0.85); }
+  60%  { opacity: 1; transform: translateY(-3px) scale(1.04); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes activePulse {
+  0%, 100% {
+    box-shadow:
+      0 0 0 2px var(--accent),
+      0 0 0 4px var(--accent-soft),
+      0 4px 16px rgba(0, 0, 0, 0.35);
+  }
+  50% {
+    box-shadow:
+      0 0 0 2px var(--accent),
+      0 0 0 7px var(--accent-soft),
+      0 6px 22px rgba(0, 0, 0, 0.45);
+  }
+}
+
+@keyframes secondaryRowIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    max-height: 0;
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    max-height: 90px;
+  }
+}
+
+@keyframes moreBtnSpin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(180deg); }
+}
+
+/* Chip entrance — staggered with --i */
+.filter-chip {
+  animation: chipPop 420ms var(--ease-spring) both;
+  animation-delay: calc(var(--i, 0) * 28ms);
+}
+
+/* Active chip gets a continuous pulse on its accent ring */
+.filter-chip.is-on .ico {
+  animation: activePulse 1800ms ease-in-out infinite;
+}
+/* Pause the pulse while a finger is on it */
+.filter-chip.is-on:active .ico {
+  animation-play-state: paused;
+}
+
+/* When the more-rows are open, the secondary rows slide in */
+body.has-secondary-rows #effectsStrip,
+body.has-secondary-rows #blendsStrip,
+body.has-secondary-rows #combosStrip {
+  animation: secondaryRowIn 360ms var(--ease-spring) both;
+}
+body.has-secondary-rows #effectsStrip   { animation-delay:  40ms; }
+body.has-secondary-rows #blendsStrip    { animation-delay: 100ms; }
+body.has-secondary-rows #combosStrip    { animation-delay: 160ms; }
+
+/* The ••• button morphs to a chevron — give it a little spin */
+#moreBtn .ico {
+  transition: transform 360ms var(--ease-spring);
+}
+#moreBtn.is-on .ico {
+  transform: rotate(180deg);
+}
+
+/* (CRT scan-line variants row removed — #crtVariantsStrip DOM id
+   is gone since the panel restructuring. The .crt-variant-chip
+   inner-glow pseudo-effects were CSS-only and had no JS consumer
+   after the strip was dropped.) */
+
+/* ============================================================
+   Compact inline palette (inside Effects tab)
+   ============================================================ */
+.palette-inline {
+  margin-top: 14px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(0,0,0,0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  .palette-inline { background: rgba(255,255,255,0.05); }
+}
+.palette-inline-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 38px;
+  border-radius: 19px;
+  border: 0;
+  background: var(--accent, #0a84ff);
+  color: var(--accent-fg, #fff);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.palette-inline-btn:active { transform: scale(0.97); }
+.palette-inline-btn .ico { width: 16px; height: 16px; }
+.palette-inline-btn .ico svg { width: 16px; height: 16px; }
+.palette-inline-swatches {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  min-height: 36px;
+  align-items: center;
+}
+.palette-inline-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  font-size: 11px;
+  opacity: 0.6;
+  padding: 8px 0;
+}
+.palette-inline-swatch {
+  height: 32px;
+  border-radius: 8px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1);
+}
+.palette-inline-swatch:active { transform: scale(0.92); }
+.palette-inline-swatch.is-applied { border-color: var(--ink); transform: scale(1.05); }
+
+/* ============================================================
+   FX evolving badge — tiny pill shown next to the rec timer
+   while recording. Pulsing dot indicates the auto-evolver is
+   actively shifting through presets.
+   ============================================================ */
+.evolve-badge {
+  position: absolute;
+  top: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 11px;
+  background: rgba(10, 132, 255, 0.95);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-family: var(--font);
+  z-index: 12;
+  box-shadow: 0 4px 12px rgba(10, 132, 255, 0.35);
+  -webkit-tap-highlight-color: transparent;
+}
+.evolve-badge.is-on { display: inline-flex; }
+.evolve-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff;
+  animation: evolvePulse 1.4s ease-in-out infinite;
+}
+@keyframes evolvePulse {
+  0%, 100% { opacity: 0.45; transform: scale(0.85); }
+  50%      { opacity: 1.0;  transform: scale(1.15); }
+}
+@media (prefers-color-scheme: light) {
+  .evolve-badge {
+    background: rgba(10, 132, 255, 0.92);
+    color: #fff;
+  }
+}
+
+/* ============================================================
+   Debug HUD — live readout of every uniform + state var.
+   Toggle: triple-tap the settings gear, or press "D" / F1 / "?".
+   ============================================================ */
+.debug-hud {
+  position: fixed;
+  top: 8px;
+  right: 8px;
+  z-index: 9999;
+  display: none;
+  /* G2: never overflow the viewport, even on 360px-class phones.
+     Use min() so desktop stays at 360px and mobile shrinks. */
+  width: min(360px, calc(100vw - 16px));
+  max-height: 80vh;
+  overflow: auto;
+  padding: 38px 14px 12px;        /* top padding leaves room for close btn */
+  border-radius: 12px;
+  /* "remove bg color of only show active logging and evolving data
+     streams" — the HUD now floats over the camera as transparent
+     text instead of a tinted panel. We keep a soft drop-shadow so
+     the surface still has a hint of depth, and rely on per-row
+     text-shadow for legibility against the moving backdrop. */
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  color: #cfe9ff;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 11px;
+  line-height: 1.5;
+  pointer-events: auto;
+  user-select: text;
+  /* Disable the browser's pull-to-refresh / rubber-band scroll on
+     iOS while the user's finger is on the HUD (tap target drift). */
+  overscroll-behavior: contain;
+}
+.debug-hud.is-on { display: block; }
+/* While the user is actively dragging the HUD, suppress any cursor
+   flicker and prevent text selection inside the panel. */
+.debug-hud.is-dragging,
+.debug-hud.is-dragging * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
+/* G3: visible close button on the HUD itself, so a user can
+   dismiss it without remembering the 'D' / F1 / triple-tap. */
+.debug-hud .dh-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 160ms ease, transform 120ms ease;
+}
+.debug-hud .dh-close:active {
+  background: rgba(255, 255, 255, 0.22);
+  transform: scale(0.92);
+}
+.debug-hud .dh-title {
+  /* Drag handle — larger hit area so the user can grab and drag
+     anywhere along the "DEBUG" line at the top of the HUD. The
+     close button is positioned absolutely on top so its own click
+     still wins (and the JS handler early-returns if the closest
+     target inside the title is the close button). */
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 8px 14px 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.7);
+  pointer-events: auto;       /* was: none — must accept the drag */
+  cursor: grab;                /* indicates the row is a drag handle */
+  touch-action: none;          /* prevent iOS scroll hijack mid-drag */
+  user-select: none;           /* no text selection while grabbing */
+  -webkit-user-select: none;
+  /* High-contrast text shadow so "DEBUG" reads against any
+     camera frame, since the panel background is gone. */
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.85),
+    0 0 6px rgba(0, 0, 0, 0.6);
+}
+.debug-hud .dh-title:active { cursor: grabbing; }
+.debug-hud .dh-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 2px 0;
+}
+.debug-hud .dh-row:last-child { border-bottom: 0; }
+.debug-hud .dh-k {
+  color: #66cfff;
+  text-transform: lowercase;
+  font-weight: 600;
+  min-width: 60px;
+}
+.debug-hud .dh-v {
+  color: #fff;
+  text-align: right;
+  word-break: break-word;
+  flex: 1;
+}
+
+/* G2: on phones, dock the HUD to the bottom so it doesn't cover
+   the top-right settings pill or the rec-timer. Placed AFTER
+   the base .debug-hud rule so it wins on equal specificity. */
+@media (max-width: 720px) {
+  .debug-hud {
+    top: auto;
+    right: 8px;
+    left: 8px;
+    bottom: 8px;
+    width: auto;
+    max-height: 50vh;
+  }
+}
+
+/* ============================================================
+   HUD redesign: sectioned body + sparkline canvases + event log
+   ============================================================ */
+.debug-hud .dh-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+.debug-hud .dh-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 2px;            /* lighter padding since the section
+                                  no longer has its own card chrome */
+  border-radius: 8px;
+  /* Sections sit transparent over the camera like the rest of the
+     HUD. Each row picks up a small left-of-key indent so the key/
+     value pair groups visually without a tinted background. */
+  background: transparent;
+  border: 0;
+}
+.debug-hud .dh-section-head {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+  margin: 8px 0 4px;
+  padding: 2px 6px;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  /* Subtle stripe behind the section title so the user can still
+     see where one section ends and the next begins, without the
+     HUD feeling like a tinted panel. */
+  background: rgba(0, 0, 0, 0.18);
+  border-radius: 4px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+.debug-hud .dh-row {
+  /* override the old single-row rule */
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  padding: 2px 6px;
+  font-size: 11px;
+  /* Text shadows on every key/value pair so the HUD reads cleanly
+     against any camera frame — the panel background is gone, so
+     this is what keeps white text legible on bright scenes. */
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85), 0 0 4px rgba(0, 0, 0, 0.4);
+}
+.debug-hud .dh-row:last-child { border-bottom: 0; }
+.debug-hud .dh-k,
+.debug-hud .dh-v { text-shadow: inherit; }
+.debug-hud .dh-kind-state .dh-v {
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+.debug-hud .dh-kind-state .dh-v::before {
+  content: "● ";
+  opacity: 0.7;
+  margin-right: 4px;
+}
+.debug-hud .dh-kind-count .dh-v {
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+/* Sparkline canvases — live, draw every animation frame */
+.debug-hud .dh-sparks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.debug-hud .dh-spark {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.debug-hud .dh-spark-label {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+}
+.debug-hud .dh-spark canvas {
+  display: block;
+  width: 100%;
+  height: 24px;
+  border-radius: 4px;
+  /* Sparklines no longer need a tinted background because the HUD
+     floats over the camera. The mid-rule stroke on the canvas is
+     drawn slightly darker (rgba(255,255,255,0.06)) so the center
+     guide remains visible on any backdrop. */
+  background: transparent;
+}
+
+/* Event log — last 12 changes, immutably appended */
+.debug-hud .dh-log {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  max-height: 132px;
+  overflow-y: auto;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+}
+.debug-hud .dh-log-row {
+  display: flex;
+  gap: 6px;
+  font-size: 10px;
+  line-height: 1.4;
+  padding: 1px 2px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.02);
+}
+.debug-hud .dh-log-row .dh-log-ts {
+  color: rgba(255, 255, 255, 0.4);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.debug-hud .dh-log-row .dh-log-msg {
+  color: rgba(255, 255, 255, 0.85);
+  word-break: break-word;
+}
+.debug-hud .dh-log-info   .dh-log-msg { color: rgba(207, 233, 255, 0.85); }
+.debug-hud .dh-log-warn   .dh-log-msg { color: rgba(255, 220, 140, 0.95); }
+.debug-hud .dh-log-error  .dh-log-msg { color: rgba(255, 100, 100, 0.95); }
+
+@media (prefers-color-scheme: light) {
+  .debug-hud {
+    /* Honor "transparent HUD" across both schemes — light mode no
+       longer re-introduces a tinted background. Text-color picked
+       for contrast against bright backgrounds. */
+    background: transparent;
+    color: #1a1a1f;
+  }
+  .debug-hud .dh-k { color: #0050c0; }
+  .debug-hud .dh-v { color: #1a1a1f; }
+}
+
+/* ============================================================
+   Activity strip — compact real-time bar meter for audio + FX.
+   Sits next to the rec-timer. Always shows during recording,
+   Sits at the bottom of the Sliders tab.
+   ============================================================ */
+.text-engine-config {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.text-engine-config h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--ink, #fff);
+  opacity: 0.85;
+}
+.text-engine-config textarea {
+  width: 100%;
+  height: 110px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+  color: var(--ink, #fff);
+  padding: 10px;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  resize: none;
+  transition: border-color var(--t-fast) var(--ease);
+  box-sizing: border-box;
+}
+.text-engine-config textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.script-btn-row {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+.script-btn {
+  flex: 1;
+  height: 36px;
+  border-radius: 18px;
+  border: 0;
+  background: var(--accent, #0a84ff);
+  color: var(--accent-fg, #fff);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.script-btn:active { transform: scale(0.97); }
+.script-btn-ghost {
+  background: transparent;
+  color: var(--ink, #fff);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+.text-engine-status {
+  font-size: 11px;
+  color: var(--ink, #fff);
+  opacity: 0.6;
+  margin-top: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* =========================================================
+   SCRIPT BOTTOM SHEET
+   Slides up from the bottom of the screen when the creator
+   taps the Script button in the bottom bar. Glass surface
+   with a spring curve, safe-area aware.
+   ========================================================= */
+.script-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 80;            /* below topbar (90), above bottom area (30) */
+  pointer-events: auto;
+}
+.script-sheet.hidden { pointer-events: none; }
+.script-sheet.hidden .script-sheet-backdrop { opacity: 0; }
+.script-sheet.hidden .script-sheet-panel  { transform: translateY(110%); }
+
+.script-sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  opacity: 1;
+  transition: opacity 240ms ease-out;
+}
+
+.script-sheet-panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 65vh;
+  background: rgba(18, 18, 18, 0.92);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 20px 20px 0 0;
+  padding: 8px 16px max(16px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.45);
+  transform: translateY(0);
+  transition: transform 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* Prevent rubber-band scroll bleed-through on iOS */
+  overscroll-behavior: contain;
+}
+
+.script-sheet-handle {
+  width: 40px;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.25);
+  border-radius: 2px;
+  margin: 4px auto 4px;
+  flex-shrink: 0;
+}
+
+.script-sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 0 8px;
+  flex-shrink: 0;
+}
+.script-sheet-header h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  color: #fff;
+}
+.script-sheet-x {
+  width: 48px;
+  height: 48px;
+  border: none;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 160ms ease, color 160ms ease, transform 120ms ease;
+}
+.script-sheet-x:active {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  transform: scale(0.94);
+}
+
+#scriptPasteArea {
+  flex: 1 1 auto;
+  min-height: 180px;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.5;
+  font-family: inherit;
+  padding: 12px 14px;
+  resize: none;
+  outline: none;
+  box-sizing: border-box;
+  -webkit-appearance: none;
+  appearance: none;
+  tabindex: -1;          /* never auto-focus via tab order */
+}
+#scriptPasteArea::placeholder {
+  color: rgba(255, 255, 255, 0.4);
+  white-space: pre-line;
+}
+#scriptPasteArea:focus {
+  border-color: var(--accent, #4f8cff);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.script-sheet-actions {
+  display: flex;
+  gap: 10px;
+  flex-shrink: 0;
+  padding-top: 4px;
+}
+.script-btn-alert,
+.script-btn-primary {
+  flex: 1 1 0;
+  height: 44px;
+  border: none;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1),
+              background 160ms ease;
+}
+.script-btn-alert {
+  background: rgba(255, 59, 48, 0.18);
+  color: #ff5e54;
+}
+.script-btn-alert:active { background: rgba(255, 59, 48, 0.3); transform: scale(0.98); }
+.script-btn-primary {
+  background: var(--accent, #4f8cff);
+  color: #fff;
+}
+.script-btn-primary:active { background: var(--accent, #4f8cff); transform: scale(0.98); filter: brightness(0.9); }
+.text-engine-hint {
+  font-size: 12px;
+  color: var(--ink, #fff);
+  opacity: 0.6;
+  margin: 0 0 8px;
+  line-height: 1.4;
+}
+
+/* (ADVANCED ADJUSTMENT TRAY removed — #adjustmentTray DOM id is
+   gone. The .adjustment-tray container, .tray-drag-handle,
+   .tray-tabs, .tray-content, .tray-strip-view blocks were stripped
+   from the stylesheet. The body.clean-mode rule that referenced
+   .adjustment-tray for a clean-mode fade-out was also dropped.) */
+
+/* =========================================================
+   CLEAN MODE
+   Tap the viewfinder once → every UI element exits one by
+   one with the spring curve. The camera fills the entire
+   viewport. The user can tap again to bring everything back.
+   The order is intentional: top bar first (least "yours"),
+   then the filter strip, then the edge rail, then the bottom
+   bar (which holds the shutter — the most "yours" control).
+   ========================================================= */
+body.clean-mode .topbar          { transform: translateY(-100%); opacity: 0; pointer-events: none; transition: transform 360ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 240ms ease; }
+body.clean-mode .filter-strip    { transform: translateY(140%); opacity: 0; pointer-events: none; transition: transform 380ms cubic-bezier(0.34, 1.56, 0.64, 1) 80ms, opacity 240ms ease 80ms; }
+body.clean-mode .edge-rail       { transform: translate(20px, -50%); opacity: 0; pointer-events: none; transition: transform 380ms cubic-bezier(0.34, 1.56, 0.64, 1) 140ms, opacity 240ms ease 140ms; }
+body.clean-mode .bottombar       { transform: translateY(100%); opacity: 0; pointer-events: none; transition: transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1) 220ms, opacity 240ms ease 220ms; }
+body.clean-mode .show-ui-hint    { opacity: 1; }
+
+/* In clean mode, the camera fills the viewport with no chrome
+   on top. The stage-frame is still position:absolute inset:0 so
+   the WebGL canvas takes the full screen at its natural 9:16
+   aspect (no stretching — the canvas drawing buffer stays
+   1080×1920, the visible area is whatever the screen allows
+   via object-fit: contain). */
+body.clean-mode .stage-frame > canvas#gl,
+body.clean-mode .stage-frame > canvas#overlayText {
+  /* In clean mode we keep the same object-fit so the camera
+     never stretches, but the stage-frame gets max-height:100%
+     so the camera fills the full visible area. */
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Restore animation when exiting clean mode */
+body:not(.clean-mode) .topbar,
+body:not(.clean-mode) .filter-strip,
+body:not(.clean-mode) .edge-rail,
+body:not(.clean-mode) .bottombar {
+  transform: none;
+  opacity: 1;
+  transition: transform 360ms cubic-bezier(0.34, 1.56, 0.64, 1),
+              opacity 240ms ease;
+}
+body:not(.clean-mode) .edge-rail { transform: translateY(-50%); }
+
+/* =========================================================
+   FADE COLOR PICKER (in the settings Sliders tab)
+   Row of color swatches + a custom color input. Picked
+   color is used as the recording fade-out color.
+   ========================================================= */
+.fade-color-section { padding-top: 8px; }
+.fade-color-section h3 {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0 0 4px;
+  color: var(--ink, #fff);
+  opacity: 0.9;
+}
+.fade-color-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0 12px;
+  padding: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 10px;
+}
+.fade-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  cursor: pointer;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1), border-color 160ms ease;
+}
+.fade-swatch.is-on {
+  border-color: var(--accent, #4f8cff);
+  transform: scale(1.15);
+  box-shadow: 0 0 0 2px var(--accent, #4f8cff), 0 0 8px rgba(77, 140, 255, 0.4);
+}
+.fade-swatch:active { transform: scale(0.95); }
+.fade-color-input {
+  width: 32px;
+  height: 32px;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+.fade-color-input::-webkit-color-swatch { border: none; border-radius: 50%; }
+.fade-color-input::-moz-color-swatch { border: none; border-radius: 50%; }

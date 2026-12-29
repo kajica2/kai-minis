@@ -1,0 +1,43 @@
+/* =========================================================
+   themes.css  —  Accent-only defaults
+   ui-themes.js sets --accent / --accent-2 / --accent-soft
+   on the :root via inline style.setProperty at runtime,
+   so this file just provides the 6 default palettes.
+   ========================================================= */
+
+:root,
+[data-theme="glass"] {
+  --accent: #0a84ff;
+  --accent-2: #5e5ce6;
+  --accent-soft: rgba(10, 132, 255, 0.18);
+}
+
+[data-theme="neumorph"] {
+  --accent: #8e8e93;
+  --accent-2: #aeaeb2;
+  --accent-soft: rgba(142, 142, 147, 0.20);
+}
+
+[data-theme="brutal"] {
+  --accent: #ffffff;
+  --accent-2: #ffffff;
+  --accent-soft: rgba(255, 255, 255, 0.18);
+}
+
+[data-theme="soft"] {
+  --accent: #ff375f;
+  --accent-2: #ff9f0a;
+  --accent-soft: rgba(255, 55, 95, 0.18);
+}
+
+[data-theme="cyber"] {
+  --accent: #7df9ff;
+  --accent-2: #ff4dd2;
+  --accent-soft: rgba(125, 249, 255, 0.18);
+}
+
+[data-theme="terminal"] {
+  --accent: #30d158;
+  --accent-2: #0d6e3a;
+  --accent-soft: rgba(48, 209, 88, 0.18);
+}

@@ -1,0 +1,5 @@
+{
+  "name": "Sirenic Engine: Harmonic Soundscapes",
+  "description": "An interactive web application that generates evolving harmonic soundscapes based on Platonic solids. Features real-time stochastic controls for temperature and variation, dual noise generators with dynamic filtering, and audio recording capabilities to capture the cosmic harmonics.",
+  "requestFramePermissions": []
+}

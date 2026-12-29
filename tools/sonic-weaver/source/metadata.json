@@ -1,0 +1,5 @@
+{
+  "name": "Sonic Weaver",
+  "description": "An ambient soundscape generator that allows users to create music from binaural beats, isochronic tones, and various types of stochastic noise. Adjust frequencies, volumes, and rhythms to craft a personalized auditory experience for focus, relaxation, or meditation.",
+  "requestFramePermissions": []
+}

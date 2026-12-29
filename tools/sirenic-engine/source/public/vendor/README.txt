@@ -1,0 +1,1 @@
+lamejs 1.2.1 (LAME, LGPL). Unmodified separately loaded encoder. Source: https://www.npmjs.com/package/lamejs/v/1.2.1 and https://github.com/zhuker/lamejs ; LAME: https://lame.sourceforge.io/ . See lame-LICENSE.txt.
