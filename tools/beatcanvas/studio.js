@@ -1,5 +1,5 @@
 import { titleEditor } from './titles.js';
-import { exportMp4, mp4Type } from './mp4.js?v=5';
+import { exportMp4, mp4Type } from './mp4.js?v=6';
 import { fullClip, trim, fadePoints, formatTime, gainAt, scheduleGain } from './clip.js';
 import { clipControls } from './clip-controls.js?v=4';
 
@@ -113,9 +113,16 @@ function dispose(source) {
   if (source.file) URL.revokeObjectURL(source.url);
 }
 
+function isImageFile(file) {
+  if (!file) return false;
+  if (file.type && file.type.startsWith('image/')) return true;
+  return /\.(png|jpe?g|webp|avif|gif|svg)$/i.test(file.name || '');
+}
+
 async function loadMedia(kind, file = null) {
   const slot = slots[kind];
-  const [demoFile, demoLabel, error] = assets[kind];
+  const mediaKind = kind === 'video' && isImageFile(file) ? 'image' : kind;
+  const [demoFile, demoLabel, error] = assets[mediaKind];
   slot.pending?.abort();
   const request = new AbortController();
   slot.pending = request;
@@ -124,15 +131,15 @@ async function loadMedia(kind, file = null) {
   slot.card.setAttribute('aria-busy', 'true');
   exportButton.disabled = true;
 
-  const element = document.createElement(kind === 'image' ? 'img' : kind);
+  const element = document.createElement(mediaKind === 'image' ? 'img' : mediaKind);
   const url = file ? URL.createObjectURL(file) : `./demo/${demoFile}`;
-  const source = { element, file, url, name: file?.name || demoLabel, analysis: null, analyzing: false };
-  if (kind === 'image') {
+  const source = { element, file, url, kind: mediaKind, name: file?.name || demoLabel, analysis: null, analyzing: false };
+  if (mediaKind === 'image') {
     element.alt = '';
     element.draggable = false;
   } else {
-    element.preload = kind === 'video' ? 'auto' : 'metadata';
-    if (kind === 'video') {
+    element.preload = mediaKind === 'video' ? 'auto' : 'metadata';
+    if (mediaKind === 'video') {
       element.defaultMuted = true;
       element.muted = true;
       element.loop = true;
@@ -142,15 +149,15 @@ async function loadMedia(kind, file = null) {
   }
 
   try {
-    await metadata(element, kind === 'image' ? 'load' : 'loadedmetadata', url, request.signal);
+    await metadata(element, mediaKind === 'image' ? 'load' : 'loadedmetadata', url, request.signal);
     if (slot.pending !== request) {
       dispose(source);
       return;
     }
-    if (kind !== 'image' && !(Number.isFinite(element.duration) && element.duration > 0)) {
+    if (mediaKind !== 'image' && !(Number.isFinite(element.duration) && element.duration > 0)) {
       throw new Error('No finite media duration');
     }
-    if (kind === 'video' && !element.videoWidth) throw new Error('No video track');
+    if (mediaKind === 'video' && !element.videoWidth) throw new Error('No video track');
   } catch {
     dispose(source);
     if (slot.pending !== request) return;
@@ -408,7 +415,7 @@ function playing(audio) {
 
 function syncVideo(force = false) {
   const audio = slots.audio.current?.element;
-  const video = slots.video.current?.element;
+  const video = slots.video.current?.kind === 'video' ? slots.video.current.element : null;
   if (!video) return;
   const active = playing(audio) && !waitingForAudio && !audio.seeking;
   const position = audio ? Math.max(0, audio.currentTime - slots.audio.current.clip.start) % video.duration : 0;
@@ -574,9 +581,11 @@ function invalidateExport() {
 
 async function startExport() {
   const source = slots.audio.current;
-  const video = slots.video.current;
+  const background = slots.video.current;
+  const video = background?.kind === 'video' ? background : null;
+  const backgroundImage = background?.kind === 'image' ? background.element : null;
   const image = slots.image.current?.element;
-  if (exportRequest || !source || (!image && !video && !titles.visible())) return;
+  if (exportRequest || !source || (!image && !background && !titles.visible())) return;
 
   clearDownload();
   const mimeType = mp4Type();
@@ -614,6 +623,7 @@ async function startExport() {
       clip,
       videoUrl: video?.url,
       videoFile: video?.file,
+      backgroundImage,
       image,
       drawTitles: (ctx, time) => titles.draw(ctx, size, sound(time, source)),
       motion: (time) => motionAt(time, source.analysis, level * gainAt(clip, time)),

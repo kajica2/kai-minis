@@ -39,13 +39,18 @@ function place(context, source, sourceWidth, sourceHeight, width, height, fit) {
   context.drawImage(source, -targetWidth / 2, -targetHeight / 2, targetWidth, targetHeight);
 }
 
-function draw(context, { width, height }, video, image, motion) {
+function draw(context, { width, height }, video, image, motion, backgroundImage) {
   context.fillStyle = '#242033';
   context.fillRect(0, 0, width, height);
   if (video && (video.readyState === undefined || video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA)) {
     context.save();
     context.translate(width / 2, height / 2);
     place(context, video, video.videoWidth ?? video.width, video.videoHeight ?? video.height, width, height, Math.max);
+    context.restore();
+  } else if (backgroundImage && backgroundImage.complete !== false && backgroundImage.naturalWidth) {
+    context.save();
+    context.translate(width / 2, height / 2);
+    place(context, backgroundImage, backgroundImage.naturalWidth, backgroundImage.naturalHeight, width, height, Math.max);
     context.restore();
   }
   if (image) {
@@ -130,13 +135,13 @@ function record({ recorder, audio, node, gain, clip, video, paint, signal, progr
   });
 }
 
-export async function exportMp4({ size, mimeType, audioUrl, audioBuffer, clip, videoUrl, videoFile, image, motion, drawTitles, signal, progress, onFinalize }) {
+export async function exportMp4({ size, mimeType, audioUrl, audioBuffer, clip, videoUrl, videoFile, backgroundImage, image, motion, drawTitles, signal, progress, onFinalize }) {
   const canvas = document.createElement('canvas');
   canvas.width = size.width;
   canvas.height = size.height;
   const painter = canvas.getContext('2d', { alpha: false });
   const paint = (time, frame) => {
-    draw(painter, size, frame, image, motion(time));
+    draw(painter, size, frame, image, motion(time), backgroundImage);
     drawTitles(painter, time);
   };
   const { renderMp4, finalizeMp4 } = await import('./vendor/finalize-mp4.js?v=4');

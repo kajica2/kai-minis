@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#101015">
   <meta name="description" content="Privatni studio za vizuale koji reaguju na muziku, sa MP4 izvozom.">
   <title>BeatCanvas — Studio</title>
-  <link rel="stylesheet" href="studio.css?v=5">
-  <script type="module" src="studio.js?v=5"></script>
+  <link rel="stylesheet" href="studio.css?v=6">
+  <script type="module" src="studio.js?v=6"></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -125,10 +125,10 @@
           </div>
           <div class="media-card" data-kind="video">
             <span class="media-icon"><svg aria-hidden="true"><use href="#video"/></svg></span>
-            <div class="media-info"><label for="input-video">Pozadinski video</label><span class="file-name">MP4, WebM, MOV</span></div>
-            <input id="input-video" type="file" accept="video/*,.mp4,.webm,.mov,.m4v,.ogv" hidden>
-            <button class="icon-button pick-file" type="button" title="Izaberi pozadinski video" aria-label="Izaberi pozadinski video"><svg aria-hidden="true"><use href="#upload"/></svg></button>
-            <button class="icon-button remove-file" type="button" title="Ukloni pozadinski video" aria-label="Ukloni pozadinski video" hidden><svg aria-hidden="true"><use href="#close"/></svg></button>
+            <div class="media-info"><label for="input-video">Pozadina (video ili slika)</label><span class="file-name">MP4, WebM, MOV, PNG, JPG, WebP</span></div>
+            <input id="input-video" type="file" accept="video/*,image/*,.mp4,.webm,.mov,.m4v,.ogv,.png,.jpg,.jpeg,.webp,.avif,.gif,.svg" hidden>
+            <button class="icon-button pick-file" type="button" title="Izaberi pozadinski video ili sliku" aria-label="Izaberi pozadinski video ili sliku"><svg aria-hidden="true"><use href="#upload"/></svg></button>
+            <button class="icon-button remove-file" type="button" title="Ukloni pozadinu" aria-label="Ukloni pozadinu" hidden><svg aria-hidden="true"><use href="#close"/></svg></button>
           </div>
           <section class="type-panel" aria-label="Tekst">
             <button id="add-title" class="demo-button" type="button">＋ Dodaj tekst</button>

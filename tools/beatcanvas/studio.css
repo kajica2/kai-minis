@@ -61,7 +61,7 @@ h2 { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: -.014em; }
 .stage { --frame-height: clamp(340px, calc(49vh - 40px), 505px); position: relative; display: grid; place-items: center; padding: 20px; border-radius: 0 0 13px 13px; background-color: #111116; background-image: radial-gradient(circle, #35323e .85px, transparent 1px), radial-gradient(ellipse at 50% 50%, #211b35 0%, #15141c 52%, #111116 76%); background-size: 16px 16px, 100% 100%; background-position: center; }
 .frame { --ratio: .5625; width: min(100%, calc(var(--frame-height) * var(--ratio))); aspect-ratio: var(--ratio); position: relative; isolation: isolate; overflow: hidden; background: #242033; border-radius: 5px; outline: 1px solid #4a415b; box-shadow: 0 14px 45px #09080eb0; }
 .layer { position: absolute; inset: 0; }
-.background video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.background video, .background img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .foreground { z-index: 1; display: grid; place-items: center; pointer-events: none; }
 .foreground img { display: block; width: 76%; height: 78%; object-fit: contain; transform: var(--motion, none); }
 .frame-empty { display: grid; place-content: center; justify-items: center; gap: 10px; padding: 10px; text-align: center; color: #d0c8e3; font-size: 12px; }
