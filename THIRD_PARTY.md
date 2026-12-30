@@ -11,3 +11,5 @@ The browser snapshots retain their existing embedded notices. No claim is made t
 - Extrude3D and The Artist’s Script retain Google Fonts stylesheet links (system fallback).
 
 - Kinetic Affirmations uses bundled React, React DOM and locally compiled Tailwind CSS; see [dependency notices](tools/kinetic-affirmations/THIRD-PARTY-NOTICES.txt) and the source lockfile. No AI Studio API credentials, external scripts, or media files are included.
+
+- Astro-Vysio uses the existing MIT-licensed public source, with [dependency notices](tools/astro-vysio/THIRD-PARTY-NOTICES.txt) and exact source/build reference. Runtime FFmpeg WASM is fetched separately from the pinned upstream CDN, not redistributed here.

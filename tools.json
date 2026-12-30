@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "migration": "public client snapshots and explicitly authorized sound and typography tool source; originals preserved",
   "tools": [
     {
@@ -7,7 +7,7 @@
       "title": "BeatCanvas",
       "launch": "./tools/beatcanvas/",
       "origin": "https://beatcanvas-studio.tamepapaya1.chatgpt.site/",
-      "notes": "Public client v5 plus existing demo files from Kai’s authorized BeatCanvas GitHub repository."
+      "notes": "Public client v6 with image background support plus existing demo files from Kai’s authorized BeatCanvas GitHub repository."
     },
     {
       "id": "unmask",
@@ -123,6 +123,13 @@
       "launch": "./tools/shader-arsenal/",
       "origin": "https://github.com/kajica2/shader-arsenal",
       "notes": "Portable WebGL2 audio demo from original repository d1ebb1f; 27 self-contained preset fragments, mic analysis and controls. Server-side library and preprocessor remain in source repository."
+    },
+    {
+      "id": "astro-vysio",
+      "title": "Astro-Vysio",
+      "launch": "./tools/astro-vysio/",
+      "origin": "https://github.com/kajica2/Astro-vyzor-main",
+      "notes": "MIT-licensed public browser build (6603756); original visualizer and 720p demo, local media, simulated cosmic modulation. AI Remix disabled; MP4 uses external FFmpeg WASM and is unverified."
     }
   ]
 }

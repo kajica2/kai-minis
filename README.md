@@ -6,7 +6,7 @@ One public GitHub Pages hub and tool directory for Kai Djuric’s browser-based 
 
 | Tool | Local entry | Original hosted version | Scope |
 |---|---|---|---|
-| BeatCanvas | [./tools/beatcanvas/](./tools/beatcanvas/) | [Original](https://beatcanvas-studio.tamepapaya1.chatgpt.site/) | Public client v5 plus existing demo files from Kai’s authorized BeatCanvas GitHub repository. |
+| BeatCanvas | [./tools/beatcanvas/](./tools/beatcanvas/) | [Original](https://beatcanvas-studio.tamepapaya1.chatgpt.site/) | Public client v6 with image background support plus existing demo files from Kai’s authorized BeatCanvas GitHub repository. |
 | UNMASK | [./tools/unmask/](./tools/unmask/) | [Original](https://kai-unmask-studio.tamepapaya1.chatgpt.site/) | Public client v2 and its reference image. Browser-local editor. |
 | RhythmCanvas | [./tools/rhythmcanvas/](./tools/rhythmcanvas/) | [Original](https://learn-music-with-kai.tamepapaya1.chatgpt.site/rhythm.html) | Public Rhythm Echo lesson from Learn Music with Kai v2. Back to full course links to hosted original. |
 | Toneprint | [./toneprint/](./toneprint/) | [Original](https://kajica2.github.io/kai-minis/toneprint/) | Already in this repository; unchanged. |
@@ -23,6 +23,7 @@ One public GitHub Pages hub and tool directory for Kai Djuric’s browser-based 
 | Kinetic Affirmations | [./tools/kinetic-affirmations/](./tools/kinetic-affirmations/) | [Original](https://github.com/kajica2/affirmations) | Eight typography and reflection modes, paced reading, optional local sound and browser-local journaling. Reviewed source publicly distributed with authorization; original repository remains private. |
 | Media Merger | [./tools/media-merger/](./tools/media-merger/) | New browser edition | Video sequence recording with optional soundtrack; audio sequence/mix and stereo WAV; local-only. |
 | Shader Arsenal · Audio Demo | [./tools/shader-arsenal/](./tools/shader-arsenal/) | [Original public source](https://github.com/kajica2/shader-arsenal) | Standalone WebGL2 audio demo; 27 existing self-contained presets. Server library not copied. |
+| Astro-Vysio | [./tools/astro-vysio/](./tools/astro-vysio/) | [Original public source](https://github.com/kajica2/Astro-vyzor-main) | MIT-licensed original browser visualizer and 720p demo; local media, simulated cosmic modulation. AI Remix disabled; MP4 export unverified. |
 
 ## Run locally
 
