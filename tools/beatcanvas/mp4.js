@@ -56,16 +56,20 @@ function draw(context, { width, height }, video, image, motion, backgroundImage)
   if (image) {
     const imageHeight = height * .78;
     const { lift, zoom, tilt } = motion;
-    context.save();
-    context.translate(width / 2, height / 2 + lift * imageHeight / 100);
-    context.scale(zoom, zoom);
-    context.rotate(tilt * Math.PI / 180);
-    place(context, image, image.naturalWidth, image.naturalHeight, width * .76, imageHeight, Math.min);
-    context.restore();
+    const sourceWidth = image.videoWidth ?? image.naturalWidth ?? image.width;
+    const sourceHeight = image.videoHeight ?? image.naturalHeight ?? image.height;
+    if (sourceWidth && sourceHeight) {
+      context.save();
+      context.translate(width / 2, height / 2 + lift * imageHeight / 100);
+      context.scale(zoom, zoom);
+      context.rotate(tilt * Math.PI / 180);
+      place(context, image, sourceWidth, sourceHeight, width * .76, imageHeight, Math.min);
+      context.restore();
+    }
   }
 }
 
-function record({ recorder, audio, node, gain, clip, video, paint, signal, progress }) {
+function record({ recorder, audio, node, gain, clip, video, foregroundVideo, paint, signal, progress }) {
   const duration = clip.end - clip.start;
   const chunks = [];
   const listeners = new AbortController();
@@ -85,6 +89,7 @@ function record({ recorder, audio, node, gain, clip, video, paint, signal, progr
     }, { signal: local });
     audio?.addEventListener('error', fail, { signal: local });
     video?.addEventListener('error', fail, { signal: local });
+    foregroundVideo?.addEventListener('error', fail, { signal: local });
     signal.addEventListener('abort', () => reject(signal.reason), { signal: local });
     const finish = () => {
       if (completed) return;
@@ -102,13 +107,21 @@ function record({ recorder, audio, node, gain, clip, video, paint, signal, progr
       audio.addEventListener('playing', () => {
         scheduleGain(gain, clip, Math.max(clip.start, audio.currentTime));
         video?.play().catch(fail);
+        foregroundVideo?.play().catch(fail);
       }, { signal: local });
       audio.play().catch(fail);
     } else {
       node.start(started, clip.start, duration);
       video?.play().catch(fail);
+      foregroundVideo?.play().catch(fail);
     }
 
+    const syncLoop = (element, elapsed) => {
+      if (!element || element.seeking || !Number.isFinite(element.duration) || element.duration <= 0) return;
+      const position = elapsed % element.duration;
+      const difference = Math.abs(position - element.currentTime);
+      if (Math.min(difference, element.duration - difference) > .19) element.currentTime = position;
+    };
     const interval = 1000 / 30;
     let next = performance.now();
     const step = (now) => {
@@ -116,11 +129,8 @@ function record({ recorder, audio, node, gain, clip, video, paint, signal, progr
       const elapsed = audio ? Math.max(0, audio.currentTime - clip.start) : gain.context.currentTime - started;
       if (elapsed >= duration) return finish();
       if (now >= next) {
-        if (video && !video.seeking) {
-          const position = elapsed % video.duration;
-          const difference = Math.abs(position - video.currentTime);
-          if (Math.min(difference, video.duration - difference) > .19) video.currentTime = position;
-        }
+        syncLoop(video, elapsed);
+        syncLoop(foregroundVideo, elapsed);
         paint(clip.start + elapsed);
         progress(elapsed / duration);
         next = now - (now - next) % interval + interval;
@@ -135,18 +145,21 @@ function record({ recorder, audio, node, gain, clip, video, paint, signal, progr
   });
 }
 
-export async function exportMp4({ size, mimeType, audioUrl, audioBuffer, clip, videoUrl, videoFile, backgroundImage, image, motion, drawTitles, signal, progress, onFinalize }) {
+export async function exportMp4({ size, mimeType, audioUrl, audioBuffer, clip, videoUrl, videoFile, backgroundImage, image, foregroundVideoUrl, motion, drawTitles, signal, progress, onFinalize }) {
   const canvas = document.createElement('canvas');
   canvas.width = size.width;
   canvas.height = size.height;
   const painter = canvas.getContext('2d', { alpha: false });
-  const paint = (time, frame) => {
-    draw(painter, size, frame, image, motion(time), backgroundImage);
+  const paint = (time, frame, foregroundFrame) => {
+    draw(painter, size, frame, foregroundFrame ?? image, motion(time), backgroundImage);
     drawTitles(painter, time);
   };
   const { renderMp4, finalizeMp4 } = await import('./vendor/finalize-mp4.js?v=4');
   signal.throwIfAborted();
-  if (audioBuffer && window.VideoEncoder && clip.end < audioBuffer.duration + .1) {
+  // The offline renderer can decode the background video into frames; the
+  // realtime recorder path is used when a looping foreground video is present
+  // so its frames stay in sync with the audio timeline.
+  if (audioBuffer && window.VideoEncoder && clip.end < audioBuffer.duration + .1 && !foregroundVideoUrl) {
     try {
       const rendered = await renderMp4({
         canvas, paint, audioBuffer, clip, videoUrl, videoFile, signal,
@@ -162,19 +175,20 @@ export async function exportMp4({ size, mimeType, audioUrl, audioBuffer, clip, v
   signal.throwIfAborted();
   if (!mimeType) throw new Error('No supported encoder');
   const recorded = await recordMp4({
-    canvas, mimeType, audioUrl, audioBuffer, clip, videoUrl, paint, signal,
+    canvas, mimeType, audioUrl, audioBuffer, clip, videoUrl, foregroundVideoUrl, paint, signal,
     progress: value => progress(value * .9),
   });
   onFinalize();
   return finalizeMp4(recorded, signal, value => progress(.9 + value * .1));
 }
 
-async function recordMp4({ canvas, mimeType, audioUrl, audioBuffer, clip, videoUrl, paint, signal, progress }) {
+async function recordMp4({ canvas, mimeType, audioUrl, audioBuffer, clip, videoUrl, foregroundVideoUrl, paint, signal, progress }) {
   // Prefer the already decoded samples. Retain native playback for formats
   // the browser can play but its Web Audio decoder cannot read.
   const audio = audioBuffer && clip.end <= audioBuffer.duration + .02 ? null : new Audio();
   if (audio) audio.preload = 'auto';
   const video = videoUrl ? document.createElement('video') : null;
+  const foregroundVideo = foregroundVideoUrl ? document.createElement('video') : null;
   const AudioGraph = window.AudioContext || window.webkitAudioContext;
   const context = new AudioGraph();
   let stream;
@@ -190,7 +204,15 @@ async function recordMp4({ canvas, mimeType, audioUrl, audioBuffer, clip, videoU
       video.playsInline = true;
       videoReady = load(video, videoUrl, signal, 'loadeddata');
     }
-    await Promise.all([resumed, audioReady, videoReady]);
+    let foregroundReady;
+    if (foregroundVideo) {
+      foregroundVideo.preload = 'auto';
+      foregroundVideo.muted = true;
+      foregroundVideo.loop = true;
+      foregroundVideo.playsInline = true;
+      foregroundReady = load(foregroundVideo, foregroundVideoUrl, signal, 'loadeddata');
+    }
+    await Promise.all([resumed, audioReady, videoReady, foregroundReady]);
     if (audio && clip.start) await load(audio, audioUrl, signal, 'seeked', clip.start);
     signal.throwIfAborted();
 
@@ -206,10 +228,10 @@ async function recordMp4({ canvas, mimeType, audioUrl, audioBuffer, clip, videoU
       videoBitsPerSecond: 8_000_000,
       audioBitsPerSecond: 160_000,
     });
-    return await record({ recorder, audio, node, gain, clip, video, paint: time => paint(time, video), signal, progress });
+    return await record({ recorder, audio, node, gain, clip, video, foregroundVideo, paint: time => paint(time, video, foregroundVideo), signal, progress });
   } finally {
     stream?.getTracks().forEach((track) => track.stop());
-    for (const element of [audio, video]) {
+    for (const element of [audio, video, foregroundVideo]) {
       if (!element) continue;
       element.pause();
       element.removeAttribute('src');

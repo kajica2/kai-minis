@@ -7,12 +7,24 @@
   <meta name="theme-color" content="#101015">
   <meta name="description" content="Privatni studio za vizuale koji reaguju na muziku, sa MP4 izvozom.">
   <title>BeatCanvas — Studio</title>
-  <link rel="stylesheet" href="studio.css?v=6">
-  <script type="module" src="studio.js?v=6"></script>
+  <script>
+    (function () {
+      try {
+        var theme = localStorage.getItem('beatcanvas-theme');
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+        var lang = localStorage.getItem('beatcanvas-lang');
+        if (lang === 'en' || lang === 'sr') document.documentElement.lang = lang === 'en' ? 'en' : 'sr-Latn';
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="studio.css?v=8">
+  <script type="module" src="studio.js?v=8"></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="logo" viewBox="0 0 24 24"><path d="M2 12h3l2-5 3 11 4-14 3 13 2-5h3"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></symbol>
     <symbol id="sound" viewBox="0 0 24 24"><path d="M3 10v4m4-7v10m5-14v18m5-14v10m4-7v4"/></symbol>
     <symbol id="video" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/></symbol>
     <symbol id="image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 4-4 3 3 5-6 6 7"/></symbol>
@@ -33,45 +45,55 @@
   <header class="topbar">
     <div class="shell topbar-inner">
       <div class="brand"><span class="mark"><svg aria-hidden="true"><use href="#logo"/></svg></span>BeatCanvas</div>
-      <div class="privacy"><svg aria-hidden="true"><use href="#lock"/></svg> Privatni studio</div>
+      <div class="topbar-actions">
+        <div class="lang-switch" role="group" aria-label="Jezik" data-i18n-aria-label="language.aria">
+          <button type="button" data-lang="sr" aria-pressed="true">SR</button>
+          <button type="button" data-lang="en" aria-pressed="false">EN</button>
+        </div>
+        <button class="icon-button theme-toggle" id="theme-toggle" type="button" aria-label="Promeni svetlu ili tamnu temu" data-i18n-aria-label="theme.toggle" title="Promeni svetlu ili tamnu temu" data-i18n-title="theme.toggle">
+          <svg class="icon-sun" aria-hidden="true"><use href="#sun"/></svg>
+          <svg class="icon-moon" aria-hidden="true"><use href="#moon"/></svg>
+        </button>
+        <div class="privacy"><svg aria-hidden="true"><use href="#lock"/></svg> <span data-i18n="privacy">Privatni studio</span></div>
+      </div>
     </div>
   </header>
   <main class="shell workspace">
     <div class="page-head">
-      <div><h1>Studio za vizuale</h1><p>Spoji muziku, video, sliku i tekst u animirani vizual.</p></div>
+      <div><h1 data-i18n="hero.title">Studio za vizuale</h1><p data-i18n="hero.subtitle">Spoji muziku, video, sliku i tekst u animirani vizual.</p></div>
       <div class="page-actions">
-        <button class="demo-button" id="demo" type="button"><svg aria-hidden="true"><use href="#spark"/></svg> Učitaj demo</button>
-        <button class="export-button" id="export" type="button" disabled><svg aria-hidden="true"><use href="#download"/></svg> Izvezi MP4</button>
+        <button class="demo-button" id="demo" type="button"><svg aria-hidden="true"><use href="#spark"/></svg> <span data-i18n="demo.load">Učitaj demo</span></button>
+        <button class="export-button" id="export" type="button" disabled><svg aria-hidden="true"><use href="#download"/></svg> <span data-i18n="export.action">Izvezi MP4</span></button>
       </div>
     </div>
     <div id="export-panel" class="export-panel" hidden>
       <div class="export-info">
         <p id="export-status" role="status"></p>
-        <progress id="export-progress" value="0" max="1" aria-label="Napredak izvoza MP4" hidden></progress>
+        <progress id="export-progress" value="0" max="1" aria-label="Napredak izvoza MP4" data-i18n-aria-label="export.progressAria" hidden></progress>
       </div>
-      <button class="demo-button" id="cancel-export" type="button" hidden>Otkaži</button>
-      <a class="export-button" id="download-mp4" hidden download><svg aria-hidden="true"><use href="#download"/></svg> Preuzmi MP4</a>
+      <button class="demo-button" id="cancel-export" type="button" data-i18n="export.cancel" hidden>Otkaži</button>
+      <a class="export-button" id="download-mp4" hidden download><svg aria-hidden="true"><use href="#download"/></svg> <span data-i18n="export.download">Preuzmi MP4</span></a>
     </div>
     <div class="editor" id="editor">
       <section class="panel preview" aria-labelledby="preview-title">
-        <div class="panel-head"><h2 id="preview-title">Pregled</h2>
+        <div class="panel-head"><h2 id="preview-title" data-i18n="preview.title">Pregled</h2>
           <div class="preview-actions">
-            <div class="ratios" role="group" aria-label="Format kadra">
-              <button type="button" data-format="vertical" aria-pressed="true" aria-label="Uspravni 9:16" title="Uspravni 9:16">9:16</button>
-              <button type="button" data-format="square" aria-pressed="false" aria-label="Kvadratni 1:1" title="Kvadratni 1:1">1:1</button>
-              <button type="button" data-format="horizontal" aria-pressed="false" aria-label="Horizontalni 16:9" title="Horizontalni 16:9">16:9</button>
+            <div class="ratios" role="group" aria-label="Format kadra" data-i18n-aria-label="formats.aria">
+              <button type="button" data-format="vertical" aria-pressed="true" aria-label="Uspravni 9:16" data-i18n-aria-label="format.vertical" title="Uspravni 9:16" data-i18n-title="format.vertical">9:16</button>
+              <button type="button" data-format="square" aria-pressed="false" aria-label="Kvadratni 1:1" data-i18n-aria-label="format.square" title="Kvadratni 1:1" data-i18n-title="format.square">1:1</button>
+              <button type="button" data-format="horizontal" aria-pressed="false" aria-label="Horizontalni 16:9" data-i18n-aria-label="format.horizontal" title="Horizontalni 16:9" data-i18n-title="format.horizontal">16:9</button>
             </div>
-            <button class="icon-button" id="fullscreen" type="button" title="Prikaz preko celog ekrana" aria-label="Prikaz preko celog ekrana"><svg aria-hidden="true"><use href="#expand"/></svg></button>
+            <button class="icon-button" id="fullscreen" type="button" title="Prikaz preko celog ekrana" data-i18n-title="fullscreen.open" aria-label="Prikaz preko celog ekrana" data-i18n-aria-label="fullscreen.open"><svg aria-hidden="true"><use href="#expand"/></svg></button>
           </div>
         </div>
         <div class="stage" id="stage">
-          <button class="icon-button exit-full" id="exit-fullscreen" type="button" aria-label="Zatvori veliki prikaz" hidden><svg aria-hidden="true"><use href="#close"/></svg></button>
+          <button class="icon-button exit-full" id="exit-fullscreen" type="button" aria-label="Zatvori veliki prikaz" data-i18n-aria-label="fullscreen.close" hidden><svg aria-hidden="true"><use href="#close"/></svg></button>
           <div class="frame" id="frame" aria-label="Prikaz kompozicije 9:16">
             <div class="layer background" id="background"></div>
             <div class="layer foreground" id="foreground"></div>
             <canvas id="titles" aria-hidden="true"></canvas>
             <div id="handles"></div>
-            <div class="layer frame-empty" id="frame-empty"><svg aria-hidden="true"><use href="#layers"/></svg><span>Dodaj video, sliku ili tekst</span></div>
+            <div class="layer frame-empty" id="frame-empty"><svg aria-hidden="true"><use href="#layers"/></svg><span data-i18n="frame.empty">Dodaj video, sliku ili tekst</span></div>
           </div>
         </div>
       </section>
@@ -80,90 +102,90 @@
         <div class="timeline-head">
           <div class="transport">
             <button class="play-button" id="play" type="button" aria-label="Pusti" title="Pusti (razmaknica)" disabled><svg aria-hidden="true"><use id="play-icon" href="#triangle"/></svg></button>
-            <button class="icon-button" id="restart" type="button" aria-label="Vrati na početak" title="Vrati na početak" disabled><svg aria-hidden="true"><use href="#start"/></svg></button>
-            <button class="icon-button" id="loop-clip" type="button" aria-label="Ponavljaj izbor" title="Ponavljaj izbor u pregledu" aria-pressed="false" disabled><svg aria-hidden="true"><use href="#loop"/></svg></button>
-            <h2 id="timeline-title">Audio talas</h2>
-            <span id="trim-hint" hidden>Povuci ivice za izbor dela zapisa.</span>
+            <button class="icon-button" id="restart" type="button" aria-label="Vrati na početak" data-i18n-aria-label="restart" title="Vrati na početak" data-i18n-title="restart" disabled><svg aria-hidden="true"><use href="#start"/></svg></button>
+            <button class="icon-button" id="loop-clip" type="button" aria-label="Ponavljaj izbor" data-i18n-aria-label="loop.aria" title="Ponavljaj izbor u pregledu" data-i18n-title="loop.title" aria-pressed="false" disabled><svg aria-hidden="true"><use href="#loop"/></svg></button>
+            <h2 id="timeline-title" data-i18n="timeline.title">Audio talas</h2>
+            <span id="trim-hint" data-i18n="trim.hint" hidden>Povuci ivice za izbor dela zapisa.</span>
           </div>
-          <div class="timecode" title="Pozicija i trajanje izabranog dela"><span id="current-time">00:00.0</span><span>/</span><span id="duration">00:00.0</span></div>
+          <div class="timecode" title="Pozicija i trajanje izabranog dela" data-i18n-title="timecode.title"><span id="current-time">00:00.0</span><span>/</span><span id="duration">00:00.0</span></div>
         </div>
         <div class="waveform">
           <div class="wave-plot">
             <canvas id="wave-canvas" aria-hidden="true"></canvas>
-            <p id="wave-hint">Dodaj audio zapis za prikaz talasa</p>
+            <p id="wave-hint" data-i18n="wave.add">Dodaj audio zapis za prikaz talasa</p>
             <div class="selection" id="selection" hidden>
-              <div id="trim-start" class="trim-handle" role="slider" tabindex="0" aria-label="Početak audio zapisa" aria-valuenow="0" title="Povuci za početak"></div>
-              <input id="seek" type="range" min="0" max="0" step="0.001" value="0" aria-label="Pozicija reprodukcije" disabled>
-              <div id="trim-end" class="trim-handle" role="slider" tabindex="0" aria-label="Kraj audio zapisa" aria-valuenow="0" title="Povuci za kraj"></div>
+              <div id="trim-start" class="trim-handle" role="slider" tabindex="0" aria-label="Početak audio zapisa" data-i18n-aria-label="trim.startAria" aria-valuenow="0" title="Povuci za početak" data-i18n-title="trim.startTitle"></div>
+              <input id="seek" type="range" min="0" max="0" step="0.001" value="0" aria-label="Pozicija reprodukcije" data-i18n-aria-label="seek.aria" disabled>
+              <div id="trim-end" class="trim-handle" role="slider" tabindex="0" aria-label="Kraj audio zapisa" data-i18n-aria-label="trim.endAria" aria-valuenow="0" title="Povuci za kraj" data-i18n-title="trim.endTitle"></div>
             </div>
           </div>
         </div>
         <div class="trim-row" id="trim-row" hidden>
-          <label>Početak <input id="start-time" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" title="Upiši vreme kao mm:ss.ss ili u sekundama"></label>
-          <label>Kraj <input id="end-time" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" title="Upiši vreme kao mm:ss.ss ili u sekundama"></label>
-          <button type="button" id="reset-clip" title="Vrati ceo zapis i isključi oba prelaza" aria-label="Resetuj izbor i prelaze"><svg aria-hidden="true"><use href="#restore"/></svg><span>Resetuj</span></button>
+          <label><span data-i18n="trim.start">Početak</span> <input id="start-time" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" title="Upiši vreme kao mm:ss.ss ili u sekundama" data-i18n-title="trim.timeTitle"></label>
+          <label><span data-i18n="trim.end">Kraj</span> <input id="end-time" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" title="Upiši vreme kao mm:ss.ss ili u sekundama" data-i18n-title="trim.timeTitle"></label>
+          <button type="button" id="reset-clip" title="Vrati ceo zapis i isključi oba prelaza" data-i18n-title="reset.title" aria-label="Resetuj izbor i prelaze" data-i18n-aria-label="reset.aria"><svg aria-hidden="true"><use href="#restore"/></svg><span data-i18n="reset.label">Resetuj</span></button>
         </div>
       </section>
 
       <aside class="panel inspector" aria-labelledby="media-title">
-        <div class="panel-head"><h2 id="media-title">Mediji</h2></div>
+        <div class="panel-head"><h2 id="media-title" data-i18n="media.title">Mediji</h2></div>
         <div class="media-list">
           <div class="media-card" data-kind="audio">
             <span class="media-icon"><svg aria-hidden="true"><use href="#sound"/></svg></span>
-            <div class="media-info"><label for="input-audio">Audio zapis</label><span class="file-name">MP3, WAV, OGG, M4A</span></div>
+            <div class="media-info"><label for="input-audio" data-i18n="media.audio">Audio zapis</label><span class="file-name">MP3, WAV, OGG, M4A</span></div>
             <input id="input-audio" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac,.flac,.opus,.aif,.aiff" hidden>
-            <button class="icon-button pick-file" type="button" title="Izaberi audio zapis" aria-label="Izaberi audio zapis"><svg aria-hidden="true"><use href="#upload"/></svg></button>
-            <button class="icon-button remove-file" type="button" title="Ukloni audio zapis" aria-label="Ukloni audio zapis" hidden><svg aria-hidden="true"><use href="#close"/></svg></button>
+            <button class="icon-button pick-file" type="button" title="Izaberi audio zapis" data-i18n-title="media.audio.pick" aria-label="Izaberi audio zapis" data-i18n-aria-label="media.audio.pick"><svg aria-hidden="true"><use href="#upload"/></svg></button>
+            <button class="icon-button remove-file" type="button" title="Ukloni audio zapis" data-i18n-title="media.audio.remove" aria-label="Ukloni audio zapis" data-i18n-aria-label="media.audio.remove" hidden><svg aria-hidden="true"><use href="#close"/></svg></button>
           </div>
-          <div class="layer-label"><svg aria-hidden="true"><use href="#layers"/></svg> Vizuelni slojevi</div>
+          <div class="layer-label"><svg aria-hidden="true"><use href="#layers"/></svg> <span data-i18n="media.layers">Vizuelni slojevi</span></div>
           <div class="media-card" data-kind="image">
             <span class="media-icon"><svg aria-hidden="true"><use href="#image"/></svg></span>
-            <div class="media-info"><label for="input-image">Prednja slika</label><span class="file-name">PNG, JPG, WebP</span></div>
-            <input id="input-image" type="file" accept="image/*,.png,.jpg,.jpeg,.webp,.avif,.gif,.svg" hidden>
-            <button class="icon-button pick-file" type="button" title="Izaberi prednju sliku" aria-label="Izaberi prednju sliku"><svg aria-hidden="true"><use href="#upload"/></svg></button>
-            <button class="icon-button remove-file" type="button" title="Ukloni prednju sliku" aria-label="Ukloni prednju sliku" hidden><svg aria-hidden="true"><use href="#close"/></svg></button>
+            <div class="media-info"><label for="input-image" data-i18n="media.front">Prednja slika ili video</label><span class="file-name">PNG, JPG, WebP, MP4, WebM</span></div>
+            <input id="input-image" type="file" accept="image/*,video/*,.png,.jpg,.jpeg,.webp,.avif,.gif,.svg,.mp4,.webm,.mov,.m4v,.ogv" hidden>
+            <button class="icon-button pick-file" type="button" title="Izaberi prednju sliku ili video" data-i18n-title="media.front.pick" aria-label="Izaberi prednju sliku ili video" data-i18n-aria-label="media.front.pick"><svg aria-hidden="true"><use href="#upload"/></svg></button>
+            <button class="icon-button remove-file" type="button" title="Ukloni prednju sliku ili video" data-i18n-title="media.front.remove" aria-label="Ukloni prednju sliku ili video" data-i18n-aria-label="media.front.remove" hidden><svg aria-hidden="true"><use href="#close"/></svg></button>
           </div>
           <div class="media-card" data-kind="video">
             <span class="media-icon"><svg aria-hidden="true"><use href="#video"/></svg></span>
-            <div class="media-info"><label for="input-video">Pozadina (video ili slika)</label><span class="file-name">MP4, WebM, MOV, PNG, JPG, WebP</span></div>
+            <div class="media-info"><label for="input-video" data-i18n="media.back">Pozadina (video ili slika)</label><span class="file-name">MP4, WebM, MOV, PNG, JPG, WebP</span></div>
             <input id="input-video" type="file" accept="video/*,image/*,.mp4,.webm,.mov,.m4v,.ogv,.png,.jpg,.jpeg,.webp,.avif,.gif,.svg" hidden>
-            <button class="icon-button pick-file" type="button" title="Izaberi pozadinski video ili sliku" aria-label="Izaberi pozadinski video ili sliku"><svg aria-hidden="true"><use href="#upload"/></svg></button>
-            <button class="icon-button remove-file" type="button" title="Ukloni pozadinu" aria-label="Ukloni pozadinu" hidden><svg aria-hidden="true"><use href="#close"/></svg></button>
+            <button class="icon-button pick-file" type="button" title="Izaberi pozadinski video ili sliku" data-i18n-title="media.back.pick" aria-label="Izaberi pozadinski video ili sliku" data-i18n-aria-label="media.back.pick"><svg aria-hidden="true"><use href="#upload"/></svg></button>
+            <button class="icon-button remove-file" type="button" title="Ukloni pozadinu" data-i18n-title="media.back.remove" aria-label="Ukloni pozadinu" data-i18n-aria-label="media.back.remove" hidden><svg aria-hidden="true"><use href="#close"/></svg></button>
           </div>
-          <section class="type-panel" aria-label="Tekst">
-            <button id="add-title" class="demo-button" type="button">＋ Dodaj tekst</button>
+          <section class="type-panel" aria-label="Tekst" data-i18n-aria-label="text.panelAria">
+            <button id="add-title" class="demo-button" type="button" data-i18n="text.add">＋ Dodaj tekst</button>
             <div id="type-tools" hidden>
               <div class="type-row">
-                <select id="title-list" aria-label="Tekstualni sloj"></select>
-                <input id="ink" type="color" aria-label="Boja teksta" title="Boja teksta">
-                <button id="delete-title" class="icon-button" type="button" aria-label="Ukloni tekst" title="Ukloni tekst"><svg aria-hidden="true"><use href="#close"/></svg></button>
+                <select id="title-list" aria-label="Tekstualni sloj" data-i18n-aria-label="text.layerAria"></select>
+                <input id="ink" type="color" aria-label="Boja teksta" data-i18n-aria-label="text.color" title="Boja teksta" data-i18n-title="text.color">
+                <button id="delete-title" class="icon-button" type="button" aria-label="Ukloni tekst" data-i18n-aria-label="text.remove" title="Ukloni tekst" data-i18n-title="text.remove"><svg aria-hidden="true"><use href="#close"/></svg></button>
               </div>
-              <textarea id="words" rows="2" aria-label="Tekst" placeholder="Upiši tekst"></textarea>
-              <label>Veličina<input type="range" id="font-size" min="12" max="360"><output for="font-size"></output></label>
-              <label>Puls zvuka<input type="range" id="pulse" min="0" max="100"><output for="pulse"></output></label>
-              <p>Prevuci tekst u kadru. Za miran tekst postavi puls na 0%.</p>
+              <textarea id="words" rows="2" aria-label="Tekst" data-i18n-aria-label="text.aria" placeholder="Upiši tekst" data-i18n-placeholder="text.placeholder"></textarea>
+              <label><span data-i18n="text.size">Veličina</span><input type="range" id="font-size" min="12" max="360"><output for="font-size"></output></label>
+              <label><span data-i18n="text.pulse">Puls zvuka</span><input type="range" id="pulse" min="0" max="100"><output for="pulse"></output></label>
+              <p data-i18n="text.hint">Prevuci tekst u kadru. Za miran tekst postavi puls na 0%.</p>
             </div>
           </section>
         </div>
-        <div class="fades" id="fades" role="group" aria-label="Postepena promena jačine zvuka" hidden>
+        <div class="fades" id="fades" role="group" aria-label="Postepena promena jačine zvuka" data-i18n-aria-label="fades.aria" hidden>
           <div class="fade-control">
-            <label for="fade-in"><svg aria-hidden="true"><use href="#fade"/></svg>Fade in</label>
-            <input id="fade-in" type="range" min="0" max="10" step="0.1" value="0" title="Postepeno pojačaj zvuk na početku">
+            <label for="fade-in"><svg aria-hidden="true"><use href="#fade"/></svg><span data-i18n="fade.in">Fade in</span></label>
+            <input id="fade-in" type="range" min="0" max="10" step="0.1" value="0" title="Postepeno pojačaj zvuk na početku" data-i18n-title="fade.inTitle">
             <output for="fade-in" id="fade-in-value">0 s</output>
           </div>
           <div class="fade-control">
-            <label for="fade-out"><svg aria-hidden="true"><use href="#fade"/></svg>Fade out</label>
-            <input id="fade-out" type="range" min="0" max="10" step="0.1" value="0" title="Postepeno utišaj zvuk na kraju">
+            <label for="fade-out"><svg aria-hidden="true"><use href="#fade"/></svg><span data-i18n="fade.out">Fade out</span></label>
+            <input id="fade-out" type="range" min="0" max="10" step="0.1" value="0" title="Postepeno utišaj zvuk na kraju" data-i18n-title="fade.outTitle">
             <output for="fade-out" id="fade-out-value">0 s</output>
           </div>
         </div>
         <div class="motion">
-          <div class="motion-head"><label for="intensity">Intenzitet pokreta</label><output id="intensity-value" for="intensity">35%</output></div>
+          <div class="motion-head"><label for="intensity" data-i18n="motion.intensity">Intenzitet pokreta</label><output id="intensity-value" for="intensity">35%</output></div>
           <input id="intensity" type="range" min="0" max="100" value="35" aria-describedby="motion-hint">
-          <div class="range-ends"><span>Mirno</span><span>Izraženo</span></div>
-          <p id="motion-hint">Prednja slika pulsira u skladu sa jačinom zvuka.</p>
+          <div class="range-ends"><span data-i18n="motion.calm">Mirno</span><span data-i18n="motion.expressive">Izraženo</span></div>
+          <p id="motion-hint" data-i18n="motion.hint">Prednji medij pulsira u skladu sa jačinom zvuka.</p>
         </div>
-        <div class="local-note"><svg aria-hidden="true"><use href="#lock"/></svg><span>Fajlovi ostaju u pregledaču tokom sesije.</span></div>
+        <div class="local-note"><svg aria-hidden="true"><use href="#lock"/></svg><span data-i18n="local.note">Fajlovi ostaju u pregledaču tokom sesije.</span></div>
       </aside>
     </div>
   </main>

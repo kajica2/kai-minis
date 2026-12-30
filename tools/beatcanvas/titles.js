@@ -19,8 +19,13 @@ export function drawTitle(ctx, {width,height}, item, level) {
   return {w:widest/width, h:lines.length*lineHeight/height};
 }
 
-export function titleEditor(change) {
+export function titleEditor(change, texts = {}) {
   const get = id => document.getElementById(id);
+  const read = (key, fallback) => {
+    const value = texts[key];
+    return typeof value === 'function' ? String(value()) : (value ?? fallback);
+  };
+  let lastDefaultWords = read('defaultWords', 'Tvoj tekst');
   const canvas = get('titles'), ctx = canvas.getContext('2d');
   const list = get('title-list'), tools = get('type-tools');
   const fields = {words:get('words'), ink:get('ink'), size:get('font-size'), pulse:get('pulse')};
@@ -38,9 +43,9 @@ export function titleEditor(change) {
     }
   }
   function label(item) {
-    const name = item.id + ' · ' + (item.words.trim().replace(/\s+/g,' ').slice(0,40) || 'Tekst');
+    const name = item.id + ' · ' + (item.words.trim().replace(/\s+/g,' ').slice(0,40) || read('fallbackLabel', 'Tekst'));
     item.option.textContent = name;
-    item.hit.setAttribute('aria-label', name + ' — pomeri strelicama');
+    item.hit.setAttribute('aria-label', name + ' — ' + read('moveSuffix', 'pomeri strelicama'));
   }
   function select(item) {
     selected = item;
@@ -94,7 +99,7 @@ export function titleEditor(change) {
   get('add-title').onclick = () => {
     const hit = document.createElement('button');
     hit.type = 'button';
-    const item = {id:++serial, words:'Tvoj tekst', ink:'#ffffff', size:120, pulse:40,
+    const item = {id:++serial, words:lastDefaultWords, ink:'#ffffff', size:120, pulse:40,
       x:.5, y:[.5,.68,.32,.84,.16][items.length%5], hit, option:new Option('',String(serial))};
     items.push(item);
     list.add(item.option);
@@ -133,5 +138,17 @@ export function titleEditor(change) {
     } else ctx.clearRect(0,0,size.width,size.height);
     draw(ctx,size,level);
   }
-  return {preview, draw, visible:() => items.some(item => item.words.trim())};
+  function setTexts(next = {}) {
+    const prevDefault = lastDefaultWords;
+    texts = next;
+    const nextDefault = read('defaultWords', prevDefault);
+    lastDefaultWords = nextDefault;
+    for (const item of items) {
+      if (item.words === prevDefault) item.words = nextDefault;
+      label(item);
+    }
+    if (selected) fields.words.value = selected.words;
+    refresh();
+  }
+  return {preview, draw, visible:() => items.some(item => item.words.trim()), setTexts};
 }

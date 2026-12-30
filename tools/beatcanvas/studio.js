@@ -1,7 +1,8 @@
 import { titleEditor } from './titles.js';
-import { exportMp4, mp4Type } from './mp4.js?v=6';
+import { exportMp4, mp4Type } from './mp4.js?v=7';
 import { fullClip, trim, fadePoints, formatTime, gainAt, scheduleGain } from './clip.js';
 import { clipControls } from './clip-controls.js?v=4';
+import { initI18n, t } from './i18n.js?v=1';
 
 const $ = (selector) => document.querySelector(selector);
 const formats = {
@@ -10,9 +11,9 @@ const formats = {
   horizontal: { ratio: '16:9', width: 1920, height: 1080 },
 };
 const assets = {
-  audio: ['Nocni-signal.mp3', 'Noćni signal.mp3', 'Audio zapis se ne može otvoriti. Probaj MP3 ili WAV.'],
-  image: ['Nocni-signal.webp', 'Noćni signal.webp', 'Slika se ne može otvoriti. Probaj PNG, JPG ili WebP.'],
-  video: ['Ljubicasti-horizont.mp4', 'Ljubičasti horizont.mp4', 'Video se ne može otvoriti. Probaj MP4 (H.264) ili WebM.'],
+  audio: { demo: 'Nocni-signal.mp3', name: 'Noćni signal.mp3', error: 'error.audio' },
+  image: { demo: 'Nocni-signal.webp', name: 'Noćni signal.webp', error: 'error.image' },
+  video: { demo: 'Ljubicasti-horizont.mp4', name: 'Ljubičasti horizont.mp4', error: 'error.video' },
 };
 const slots = Object.fromEntries(Object.keys(assets).map((kind) => {
   const card = $(`[data-kind="${kind}"]`);
@@ -37,9 +38,21 @@ const stage = $('#stage');
 const frame = $('#frame');
 const canvas = $('#wave-canvas');
 const graph = canvas.getContext('2d');
-const colors = getComputedStyle(document.documentElement);
-const playedColor = colors.getPropertyValue('--accent').trim();
-const upcomingColor = colors.getPropertyValue('--upcoming').trim();
+let palette = {};
+function readPalette() {
+  const cs = getComputedStyle(document.documentElement);
+  const value = (name) => cs.getPropertyValue(name).trim();
+  palette = {
+    played: value('--accent'),
+    upcoming: value('--upcoming'),
+    grid: value('--graph-grid'),
+    shade: value('--graph-shade'),
+    fill: value('--graph-fill'),
+    tint: value('--graph-tint'),
+    playhead: value('--text')
+  };
+}
+readPalette();
 const play = $('#play');
 const icon = $('#play-icon');
 const restart = $('#restart');
@@ -61,6 +74,7 @@ const exportStatus = $('#export-status');
 const exportProgress = $('#export-progress');
 const download = $('#download-mp4');
 const cancelExport = $('#cancel-export');
+const themeToggle = $('#theme-toggle');
 let audioContext;
 let tick = 0;
 let waitingForAudio = false;
@@ -119,14 +133,28 @@ function isImageFile(file) {
   return /\.(png|jpe?g|webp|avif|gif|svg)$/i.test(file.name || '');
 }
 
+function isVideoFile(file) {
+  if (!file) return false;
+  if (file.type && file.type.startsWith('video/')) return true;
+  return /\.(mp4|webm|mov|m4v|ogv)$/i.test(file.name || '');
+}
+
+function mediaKindFor(kind, file) {
+  if (kind === 'video' && isImageFile(file)) return 'image';
+  if (kind === 'image' && isVideoFile(file)) return 'video';
+  return kind;
+}
+
 async function loadMedia(kind, file = null) {
   const slot = slots[kind];
-  const mediaKind = kind === 'video' && isImageFile(file) ? 'image' : kind;
-  const [demoFile, demoLabel, error] = assets[mediaKind];
+  const mediaKind = mediaKindFor(kind, file);
+  const asset = assets[mediaKind];
+  const { demo: demoFile, name: demoLabel } = asset;
+  const error = t(asset.error);
   slot.pending?.abort();
   const request = new AbortController();
   slot.pending = request;
-  caption(slot, 'Učitavanje…');
+  caption(slot, t('loading'));
   mediaError(slot);
   slot.card.setAttribute('aria-busy', 'true');
   exportButton.disabled = true;
@@ -143,6 +171,7 @@ async function loadMedia(kind, file = null) {
       element.defaultMuted = true;
       element.muted = true;
       element.loop = true;
+      element.autoplay = true;
       element.playsInline = true;
       element.setAttribute('aria-hidden', 'true');
     }
@@ -241,7 +270,7 @@ function installAudioEvents(source) {
       if (slots.audio.current !== source) return;
       if (name === 'playing') waitingForAudio = false;
       if (name === 'waiting') waitingForAudio = true;
-      if (name === 'error') mediaError(slots.audio, assets.audio[2]);
+      if (name === 'error') mediaError(slots.audio, t('error.audio'));
       if (name === 'ended' && element.ended) finishSelection(source);
       if (name === 'playing' || name === 'seeked') refreshGain(source);
       syncVideo(name === 'playing' || name === 'seeking' || name === 'seeked');
@@ -312,9 +341,9 @@ function rebuildWave() {
   const source = slots.audio.current;
   const analysis = source?.analysis;
   waveHint.hidden = Boolean(analysis);
-  if (!source) waveHint.textContent = 'Dodaj audio zapis za prikaz talasa';
-  else if (source.analyzing) waveHint.textContent = 'Analiza audio zapisa…';
-  else waveHint.textContent = 'Talas nije dostupan za ovaj format. Probaj MP3 ili WAV.';
+  if (!source) waveHint.textContent = t('wave.add');
+  else if (source.analyzing) waveHint.textContent = t('wave.analyzing');
+  else waveHint.textContent = t('wave.unavailable');
 
   wavePath = null;
   const { width, height } = dimensions;
@@ -339,7 +368,7 @@ function paint(time, clip) {
   if (!graph || !width || !height) return;
   graph.setTransform(scale, 0, 0, scale, 0, 0);
   graph.clearRect(0, 0, width, height);
-  graph.fillStyle = '#2c2a36';
+  graph.fillStyle = palette.grid;
   for (let i = 1; i < 8; i++) graph.fillRect(Math.floor(width * i / 8), 0, 1, height);
 
   if (!clip) return;
@@ -347,20 +376,20 @@ function paint(time, clip) {
   const left = x(clip.start);
   const right = x(clip.end);
   const position = x(time);
-  graph.fillStyle = '#a497e80c';
+  graph.fillStyle = palette.tint;
   graph.fillRect(left, 0, right - left, height);
   if (wavePath) {
-    graph.fillStyle = upcomingColor;
+    graph.fillStyle = palette.upcoming;
     graph.fill(wavePath);
     graph.save();
     graph.beginPath();
     graph.rect(left, 0, position - left, height);
     graph.clip();
-    graph.fillStyle = playedColor;
+    graph.fillStyle = palette.played;
     graph.fill(wavePath);
     graph.restore();
   }
-  graph.fillStyle = '#101015c4';
+  graph.fillStyle = palette.shade;
   graph.fillRect(0, 0, left, height);
   graph.fillRect(right, 0, width - right, height);
   if (clip.fadeIn || clip.fadeOut) {
@@ -371,15 +400,15 @@ function paint(time, clip) {
     graph.lineTo(x(riseEnd), top);
     graph.lineTo(x(fallStart), top);
     graph.lineTo(right, clip.fadeOut ? height - 3 : top);
-    graph.strokeStyle = playedColor;
+    graph.strokeStyle = palette.played;
     graph.lineWidth = 1.6;
     graph.stroke();
     graph.lineTo(right, 0);
     graph.lineTo(left, 0);
-    graph.fillStyle = '#101015a6';
+    graph.fillStyle = palette.fill;
     graph.fill();
   }
-  graph.fillStyle = '#fff';
+  graph.fillStyle = palette.playhead;
   graph.fillRect(Math.min(width - 1, Math.floor(position)), 0, 1.5, height);
 }
 
@@ -390,7 +419,11 @@ function motionAt(time, analysis, strengthPercent) {
   return { lift: -3.5 * strength, zoom: 1 + .24 * strength, tilt: 2.7 * strength * Math.sin(time * 2.4) };
 }
 
-const titles = titleEditor(() => { invalidateExport(); update(); });
+const titles = titleEditor(() => { invalidateExport(); update(); }, {
+  defaultWords: () => t('text.default'),
+  fallbackLabel: () => t('text.fallback'),
+  moveSuffix: () => t('text.moveSuffix')
+});
 function sound(time, source) {
   if (!source?.analysis?.levelMax) return 0;
   const { levels, rate, levelMax } = source.analysis;
@@ -414,17 +447,34 @@ function playing(audio) {
 }
 
 function syncVideo(force = false) {
-  const audio = slots.audio.current?.element;
-  const video = slots.video.current?.kind === 'video' ? slots.video.current.element : null;
-  if (!video) return;
+  const source = slots.audio.current;
+  const audio = source?.element;
+  const backgroundVideo = slots.video.current?.kind === 'video' ? slots.video.current.element : null;
+  const foregroundVideo = slots.image.current?.kind === 'video' ? slots.image.current.element : null;
+  if (!backgroundVideo && !foregroundVideo) return;
   const active = playing(audio) && !waitingForAudio && !audio.seeking;
-  const position = audio ? Math.max(0, audio.currentTime - slots.audio.current.clip.start) % video.duration : 0;
-  const difference = Math.abs(position - video.currentTime);
-  if ((force && difference > .025) || (active && !video.seeking && difference > .27)) {
-    video.currentTime = position;
-  }
-  if (!active && !video.paused) video.pause();
-  if (active && video.paused) video.play().catch(() => {});
+  const loop = (video, alwaysLoop) => {
+    if (!video || !Number.isFinite(video.duration) || video.duration <= 0) return;
+    // Foreground video always loops as a live overlay. When audio is playing,
+    // both videos stay in phase with the audio timeline; when audio is paused
+    // the foreground video keeps its own loop running.
+    if (alwaysLoop && video.paused) video.play().catch(() => {});
+    if (!active || !audio || !source?.clip) {
+      if (!alwaysLoop) {
+        if (!video.paused) video.pause();
+        if (force) video.currentTime = 0;
+      }
+      return;
+    }
+    const position = Math.max(0, audio.currentTime - source.clip.start) % video.duration;
+    const difference = Math.abs(position - video.currentTime);
+    if ((force && difference > .025) || (!video.seeking && difference > .27)) {
+      video.currentTime = position;
+    }
+    if (video.paused) video.play().catch(() => {});
+  };
+  loop(backgroundVideo, false);
+  loop(foregroundVideo, true);
 }
 
 function update() {
@@ -436,10 +486,10 @@ function update() {
   const duration = clip ? clip.end - clip.start : 0;
   const time = clip ? Math.max(clip.start, Math.min(audio.currentTime, clip.end)) : 0;
   const elapsed = time - (clip?.start ?? 0);
-  const label = isPlaying ? 'Pauziraj' : 'Pusti';
+  const label = isPlaying ? t('play.pause') : t('play.play');
   if (play.getAttribute('aria-label') !== label) {
     play.setAttribute('aria-label', label);
-    play.title = `${label} (razmaknica)`;
+    play.title = t('play.title', { label });
     icon.setAttribute('href', isPlaying ? '#pause' : '#triangle');
   }
   const hasVisual = Boolean(slots.video.current || slots.image.current || titles.visible());
@@ -537,7 +587,7 @@ async function togglePlayback() {
     update();
   } catch (error) {
     if (slots.audio.current?.element === audio && error.name !== 'AbortError') {
-      mediaError(slots.audio, 'Reprodukcija nije pokrenuta. Probaj ponovo ili izaberi drugi audio zapis.');
+      mediaError(slots.audio, t('error.playback'));
     }
   }
 }
@@ -556,7 +606,7 @@ function setFormat(button) {
   format = formats[button.dataset.format];
   update();
   frame.style.setProperty('--ratio', format.width / format.height);
-  frame.setAttribute('aria-label', `Prikaz kompozicije ${format.ratio}`);
+  frame.setAttribute('aria-label', t('frame.label', { ratio: format.ratio }));
   for (const option of formatButtons) option.setAttribute('aria-pressed', String(option === button));
 }
 
@@ -584,13 +634,15 @@ async function startExport() {
   const background = slots.video.current;
   const video = background?.kind === 'video' ? background : null;
   const backgroundImage = background?.kind === 'image' ? background.element : null;
-  const image = slots.image.current?.element;
-  if (exportRequest || !source || (!image && !background && !titles.visible())) return;
+  const foreground = slots.image.current;
+  const foregroundVideo = foreground?.kind === 'video' ? foreground : null;
+  const image = foreground?.kind === 'image' ? foreground.element : null;
+  if (exportRequest || !source || (!foreground && !background && !titles.visible())) return;
 
   clearDownload();
   const mimeType = mp4Type();
   if (!mimeType && !(source.buffer && window.VideoEncoder)) {
-    exportMessage('Ovaj pregledač ne podržava MP4 izvoz. Otvori BeatCanvas u ažuriranom Chrome-u ili Edge-u.', true);
+    exportMessage(t('export.unsupported'), true);
     return;
   }
 
@@ -606,7 +658,7 @@ async function startExport() {
   exportProgress.value = 0;
   exportProgress.hidden = false;
   cancelExport.hidden = false;
-  exportMessage(`Izvoz ${size.ratio} u toku. Ostavi ovu karticu otvorenu.`);
+  exportMessage(t('export.progress', { ratio: size.ratio }));
   cancelExport.focus();
   update();
 
@@ -625,11 +677,12 @@ async function startExport() {
       videoFile: video?.file,
       backgroundImage,
       image,
+      foregroundVideoUrl: foregroundVideo?.url,
       drawTitles: (ctx, time) => titles.draw(ctx, size, sound(time, source)),
       motion: (time) => motionAt(time, source.analysis, level * gainAt(clip, time)),
       signal: request.signal,
       progress: (value) => { exportProgress.value = value; },
-      onFinalize: () => exportMessage('Završavam MP4 sa zvukom.'),
+      onFinalize: () => exportMessage(t('export.finalizing')),
     });
     request.signal.throwIfAborted();
     const name = source.name.replace(/\.[^.]*$/, '').replace(/[<>:"/\\|?*]/g, '-').slice(0, 100);
@@ -637,14 +690,16 @@ async function startExport() {
     download.href = downloadUrl;
     download.download = `${name || 'BeatCanvas'}-${size.ratio.replace(':', 'x')}.mp4`;
     download.hidden = false;
-    exportMessage(`MP4 je spreman · ${formatTime(clip.end - clip.start)} · ${size.ratio} · ${size.width} × ${size.height}`);
+    exportMessage(t('export.ready', {
+      duration: formatTime(clip.end - clip.start), ratio: size.ratio, width: size.width, height: size.height
+    }));
     download.focus();
   } catch (error) {
-    if (request.signal.reason?.name === 'AbortError') exportMessage('Izvoz je otkazan.');
+    if (request.signal.reason?.name === 'AbortError') exportMessage(t('export.cancelled'));
     else if (request.signal.reason?.name === 'InvalidStateError') {
-      exportMessage('Izvoz je prekinut. Drži ovu karticu otvorenu i pokreni izvoz ponovo.', true);
+      exportMessage(t('export.interrupted'), true);
     } else {
-      exportMessage('MP4 izvoz nije uspeo. Proveri da li se mediji reprodukuju i probaj ponovo.', true);
+      exportMessage(t('export.failed'), true);
     }
   } finally {
     exportRequest = undefined;
@@ -764,5 +819,42 @@ new ResizeObserver(([entry]) => {
   update();
 }).observe(canvas);
 
+function currentTheme() {
+  return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+}
+
+function applyTheme(theme, persist = true) {
+  const next = theme === 'light' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  if (persist) {
+    try { localStorage.setItem('beatcanvas-theme', next); } catch (e) {}
+  }
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = next === 'light' ? '#f4f6ec' : '#101015';
+  readPalette();
+  rebuildWave();
+  update();
+}
+
+function refreshLanguage() {
+  frame.setAttribute('aria-label', t('frame.label', { ratio: format.ratio }));
+  titles.setTexts({
+    defaultWords: () => t('text.default'),
+    fallbackLabel: () => t('text.fallback'),
+    moveSuffix: () => t('text.moveSuffix')
+  });
+  play.removeAttribute('aria-label');
+  rebuildWave();
+  update();
+}
+
+themeToggle?.addEventListener('click', () => {
+  applyTheme(currentTheme() === 'light' ? 'dark' : 'light');
+});
+window.addEventListener('languagechange', refreshLanguage);
+
 intensity.setAttribute('aria-valuetext', '35%');
+initI18n();
+applyTheme(currentTheme(), false);
+refreshLanguage();
 loadDemo();
