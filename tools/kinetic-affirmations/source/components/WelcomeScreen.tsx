@@ -1,44 +1,22 @@
 import { Home } from "./Home";
 import { Prompt } from "./Prompt";
 import { read, save, MODES_INFO, type Stage } from "../studio";
-import { LOCAL_STORAGE_KEY } from "../constants";
+import { WordLibrary } from "./WordLibrary";
+import { Preview } from "./Field";
+import { senses, perspectives } from "../vocabulary";
 import React, { useState, useEffect } from "react";
 import {
   PRESETS,
   WORD_LIST,
-  STOP_WORDS,
-  LOCAL_STORAGE_CUSTOM_PRESETS_KEY,
   LOCAL_STORAGE_SAVED_TEXTS_KEY,
 } from "../constants";
-import type { Preset, CustomPreset, SessionMode, SavedText } from "../types";
+import type { SessionMode, SavedText } from "../types";
 
 type WelcomeScreenProps = Omit<
   React.ComponentProps<typeof Home>,
   "pick" | "run"
 > & {
   onStart: (items: Stage[], quick?: boolean, intro?: boolean) => void;
-};
-
-const getCustomPresets = (): CustomPreset[] => {
-  try {
-    const saved = window.localStorage.getItem(LOCAL_STORAGE_CUSTOM_PRESETS_KEY);
-    const parsed = saved ? JSON.parse(saved) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (e) {
-    console.error("Failed to load custom presets", e);
-    return [];
-  }
-};
-
-const saveCustomPresets = (presets: CustomPreset[]) => {
-  try {
-    window.localStorage.setItem(
-      LOCAL_STORAGE_CUSTOM_PRESETS_KEY,
-      JSON.stringify(presets),
-    );
-  } catch (e) {
-    console.error("Failed to save custom presets", e);
-  }
 };
 
 const getSavedTexts = (): SavedText[] => {
@@ -63,33 +41,11 @@ const saveSavedTexts = (texts: SavedText[]) => {
   }
 };
 
-const extractKeywords = (text: string, count: number = 25): string[] => {
-  if (!text) return [];
-  const cleanedText = text
-    .toLowerCase()
-    .replace(/[.,/#!$%^&*;:{}=\-_`~()]/g, "")
-    .replace(/\s\s+/g, " ");
-  const words = cleanedText.split(" ");
-  const filteredWords = words.filter(
-    (word) => !STOP_WORDS.includes(word) && word.length > 3,
-  );
-  const wordFrequencies: { [key: string]: number } = Object.create(null);
-  for (const word of filteredWords) {
-    wordFrequencies[word] = (wordFrequencies[word] || 0) + 1;
-  }
-  const sortedWords = Object.keys(wordFrequencies).sort(
-    (a, b) => wordFrequencies[b] - wordFrequencies[a],
-  );
-  return sortedWords.slice(0, count);
-};
-
 export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   onStart,
   ...home
 }) => {
   const [selectedMode, setSelectedMode] = useState<SessionMode | null>(null);
-  const [customPresets, setCustomPresets] =
-    useState<CustomPreset[]>(getCustomPresets);
   const [savedTexts, setSavedTexts] = useState<SavedText[]>(getSavedTexts);
 
   // Config state
@@ -105,14 +61,9 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   const [wpm, setWpm] = useState(250);
 
   // UI state
-  const [view, setView] = useState<"presets" | "fromText">("presets");
   const [textFocusView, setTextFocusView] = useState<"paste" | "saved">(
     "paste",
   );
-  const [pastedText, setPastedText] = useState("");
-  const [keywordCount, setKeywordCount] = useState(25);
-  const [showSaveButton, setShowSaveButton] = useState(false);
-
   const handleStart = (add = false) => {
     if (!selectedMode) return;
     let config: Omit<Stage, "mode"> = {
@@ -145,51 +96,21 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
     setAffirmation("");
     setNegativeThought("");
     setWordList(WORD_LIST);
-    setShowSaveButton(false);
   };
-
-  const handlePresetClick = (preset: Preset | CustomPreset) => {
-    if ("affirmation" in preset) setAffirmation(preset.affirmation);
-    else
-      setAffirmation(
-        `My focus is on ${preset.words.slice(0, 2).join(", ")}.`.slice(0, 300),
-      );
-    setWordList(preset.words);
-  };
-
-  const handleAnalyzeText = () => {
-    const keywords = extractKeywords(pastedText, keywordCount).map((w) =>
-      w.slice(0, 500),
-    );
-    setWordList(keywords.length ? keywords : WORD_LIST);
-    setShowSaveButton(keywords.length > 0);
-    if (!affirmation.trim() && keywords.length > 2) {
-      const suggested = "I embody " + keywords.slice(0, 3).join(", ") + ".";
-      setAffirmation(suggested.slice(0, 300));
-    }
-  };
-
-  const handleSaveList = () => {
-    const name = prompt("Enter a name for this word list:", "My Custom List");
-    if (name && name.trim()) {
-      const newList: CustomPreset = { name: name.trim(), words: wordList };
-      const updatedPresets = [...customPresets, newList];
-      setCustomPresets(updatedPresets);
-      saveCustomPresets(updatedPresets);
-      setShowSaveButton(false);
-    }
-  };
-
-  const handleDeleteList = (listName: string) => {
-    if (
-      window.confirm(`Are you sure you want to delete the list "${listName}"?`)
-    ) {
-      const updatedPresets = customPresets.filter((p) => p.name !== listName);
-      setCustomPresets(updatedPresets);
-      saveCustomPresets(updatedPresets);
-    }
-  };
-
+  function pick(mode: SessionMode) {
+    setSelectedMode(mode);
+    const p =
+      mode === "mindfulObservation"
+        ? senses
+        : mode === "thoughtReframing"
+          ? perspectives
+          : mode === "wordStorm"
+            ? PRESETS[1]
+            : PRESETS[2];
+    setWordList(p.words);
+    if (["kineticField", "subliminalField"].includes(mode))
+      setAffirmation(p.affirmation);
+  }
   const handleSaveText = () => {
     const name = prompt("Enter a name for this text:", "My Saved Text");
     if (name && name.trim() && focusText.trim()) {
@@ -232,140 +153,6 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
         : ["kineticField", "subliminalField"].includes(selectedMode)
           ? affirmation.trim()
           : true);
-  const previous = React.useMemo(() => {
-    try {
-      return JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY) || "null");
-    } catch {
-      return null;
-    }
-  }, []);
-  const renderWordListConfig = () => (
-    <>
-      <div className="flex justify-center bg-gray-900 border border-gray-700 rounded-md p-1">
-        <button
-          onClick={() => setView("presets")}
-          className={`w-1/2 py-2 rounded text-sm transition-colors ${view === "presets" ? "bg-blue-600 text-white" : "text-gray-400 hover:bg-gray-800"}`}
-        >
-          Word lists
-        </button>
-        <button
-          onClick={() => setView("fromText")}
-          className={`w-1/2 py-2 rounded text-sm transition-colors ${view === "fromText" ? "bg-blue-600 text-white" : "text-gray-400 hover:bg-gray-800"}`}
-        >
-          Create from Text
-        </button>
-      </div>
-      {view === "presets" ? (
-        <div className="text-center">
-          <p className="text-sm text-gray-500 mb-3">
-            Choose a preset or one of your saved lists:
-          </p>
-          <div className="flex flex-wrap justify-center gap-3">
-            {Array.isArray(previous) && previous.length > 0 && (
-              <button onClick={() => setWordList(previous)}>
-                Last edited list
-              </button>
-            )}
-            {PRESETS.map((preset) => (
-              <button
-                key={preset.name}
-                onClick={() => handlePresetClick(preset)}
-                className="px-4 py-2 bg-gray-800 border border-gray-700 rounded-md text-sm hover:bg-gray-700 hover:text-white transition-colors"
-              >
-                {preset.name}
-              </button>
-            ))}
-            {customPresets.map((preset) => (
-              <div key={preset.name} className="relative group">
-                <button
-                  onClick={() => handlePresetClick(preset)}
-                  className="px-4 py-2 bg-indigo-900 border border-indigo-700 rounded-md text-sm hover:bg-indigo-800 hover:text-white transition-colors"
-                >
-                  {preset.name}
-                </button>
-                <button
-                  aria-label={"Delete list " + preset.name}
-                  onClick={() => handleDeleteList(preset.name)}
-                  className="absolute -top-2 -right-2 w-5 h-5 bg-red-600 rounded-full text-white text-xs opacity-100 transition-opacity flex items-center justify-center"
-                >
-                  &times;
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : (
-        <div className="space-y-6">
-          <div>
-            <p className="text-sm text-gray-500 mb-3 text-center">
-              Paste any text below to extract keywords for your session.
-            </p>
-            <textarea
-              value={pastedText}
-              onChange={(e) => setPastedText(e.target.value)}
-              className="w-full h-40 p-3 bg-gray-800 border border-gray-600 rounded-md text-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="Paste your article, notes, or chapter here..."
-            />
-          </div>
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex flex-col space-y-2 w-full sm:w-auto">
-              <label
-                htmlFor="keyword-count-slider"
-                className="text-sm text-gray-400"
-              >
-                Keyword Count: {keywordCount}
-              </label>
-              <input
-                id="keyword-count-slider"
-                type="range"
-                min="10"
-                max="50"
-                step="5"
-                value={keywordCount}
-                onChange={(e) => setKeywordCount(parseInt(e.target.value, 10))}
-                className="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer"
-              />
-            </div>
-            <button
-              onClick={handleAnalyzeText}
-              disabled={!pastedText.trim()}
-              className="w-full sm:w-auto px-6 py-2 bg-indigo-600 text-white rounded-md disabled:bg-gray-700 disabled:text-gray-500 disabled:cursor-not-allowed hover:bg-indigo-500 transition-colors"
-            >
-              Analyze & Extract
-            </button>
-          </div>
-          {wordList !== WORD_LIST && wordList.length > 0 && (
-            <div className="pt-4 border-t border-gray-800">
-              <div className="flex justify-between items-center mb-3">
-                <p className="text-sm text-gray-500 text-center">
-                  Extracted Keywords:
-                </p>
-                {showSaveButton && (
-                  <button
-                    onClick={handleSaveList}
-                    className="text-xs text-blue-400 hover:text-blue-300"
-                  >
-                    Save this List
-                  </button>
-                )}
-              </div>
-              <div className="flex flex-wrap justify-center gap-2 bg-gray-900 p-3 rounded-md">
-                {wordList.map((word) => (
-                  <span
-                    key={word}
-                    className="px-3 py-1 bg-gray-700 text-gray-200 rounded-full text-xs"
-                  >
-                    {word}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-    </>
-  );
-
   const renderTextFocusConfig = () => (
     <div className="space-y-6 animate-fade-in">
       <div className="flex justify-center bg-gray-900 border border-gray-700 rounded-md p-1">
@@ -484,10 +271,9 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               className="w-full p-4 bg-gray-900 border border-gray-700 rounded-md text-center text-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
             />
             <Prompt choose={setAffirmation} />
-            {renderWordListConfig()}
           </>
         )}
-        {selectedMode === "wordStorm" && renderWordListConfig()}
+
         {selectedMode === "textFocus" && renderTextFocusConfig()}
         {selectedMode === "thoughtReframing" && (
           <div className="space-y-6 animate-fade-in">
@@ -505,8 +291,44 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             />
           </div>
         )}
-        {(selectedMode === "mindfulObservation" ||
-          selectedMode === "somaticBreathing" ||
+        {[
+          "kineticField",
+          "subliminalField",
+          "mindfulObservation",
+          "thoughtReframing",
+          "wordStorm",
+        ].includes(selectedMode!) && (
+          <>
+            <div className="sample setup-sample">
+              <Preview
+                stage={{
+                  mode: selectedMode!,
+                  duration,
+                  words: wordList,
+                  affirmation,
+                  negativeThought,
+                }}
+                style={home.style}
+              />
+            </div>
+            <WordLibrary
+              words={wordList}
+              change={setWordList}
+              choosePhrase={
+                ["kineticField", "subliminalField"].includes(selectedMode!)
+                  ? (phrase) => {
+                      if (
+                        !affirmation.trim() ||
+                        PRESETS.some((p) => p.affirmation === affirmation)
+                      )
+                        setAffirmation(phrase);
+                    }
+                  : undefined
+              }
+            />
+          </>
+        )}
+        {(selectedMode === "somaticBreathing" ||
           selectedMode === "mindfulJournaling") && (
           <p className="text-center text-gray-400 animate-fade-in">
             Prepare for your session.
@@ -590,7 +412,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           {renderConfigScreen()}
         </div>
       ) : (
-        <Home {...home} run={onStart} pick={setSelectedMode} />
+        <Home {...home} run={onStart} pick={pick} />
       )}
     </div>
   );

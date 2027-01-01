@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import type { SessionSettings } from "../../types";
 
 interface TextFocusProps {
@@ -42,34 +42,42 @@ export const TextFocus: React.FC<TextFocusProps> = ({
   }, [text]);
 
   const [currentIndex, setCurrentIndex] = useState(0);
-  const isPaused = paused;
-
+  const currentChunk = chunks[currentIndex] || "";
+  const duration = (60000 * currentChunk.split(/\s+/).length) / wpm;
+  const total = Math.max(
+    400,
+    duration *
+      (/[.!?]$/.test(currentChunk) ? 2 : /[,;:]$/.test(currentChunk) ? 1.5 : 1),
+  );
+  const position = useRef({ index: 0, elapsed: 0 });
   useEffect(() => {
-    if (isPaused || currentIndex >= chunks.length) return;
-
-    const currentChunk = chunks[currentIndex];
-    const wordCount = currentChunk.split(/\s+/).length;
-
-    // Calculate how long this chunk should be displayed based on its word count and the target WPM
-    const delay = (wordCount / wpm) * 60 * 1000;
-
-    // Add extra delay for punctuation at the end of a line to create a more natural reading rhythm
-    const lastChar = currentChunk.slice(-1);
-    const punctuationDelay =
-      lastChar === "," || lastChar === ";" || lastChar === ":"
-        ? delay * 0.5
-        : lastChar === "." || lastChar === "!" || lastChar === "?"
-          ? delay * 1.0
-          : 0;
-
-    const totalDelay = Math.max(400, delay + punctuationDelay); // Ensure a minimum display time
-
-    const timer = setTimeout(() => {
-      setCurrentIndex((prev) => prev + 1);
-    }, totalDelay);
-
-    return () => clearTimeout(timer);
-  }, [currentIndex, chunks, wpm, isPaused]);
+    if (position.current.index !== currentIndex)
+      position.current = { index: currentIndex, elapsed: 0 };
+    if (paused || !currentChunk) return;
+    const start = performance.now();
+    const timer = window.setTimeout(
+      () => setCurrentIndex((i) => i + 1),
+      Math.max(0, total - position.current.elapsed),
+    );
+    return () => {
+      clearTimeout(timer);
+      position.current.elapsed += performance.now() - start;
+    };
+  }, [currentIndex, currentChunk, paused, total]);
+  // Leave rapid lines fully visible, including after seeks and while paused.
+  const fade = total >= 1000 ? Math.min(180, total * 0.1) : 0;
+  const lineStyle = fade
+    ? {
+        animation:
+          "read-in " +
+          fade +
+          "ms ease-out, read-out " +
+          fade +
+          "ms ease-in " +
+          (total - fade) +
+          "ms forwards",
+      }
+    : undefined;
 
   const handleRestart = () => setCurrentIndex(0);
 
@@ -79,15 +87,14 @@ export const TextFocus: React.FC<TextFocusProps> = ({
     );
   };
 
-  const currentChunk = chunks[currentIndex] || "";
-
   return (
     <div
       className={`w-full h-full flex flex-col items-center justify-center text-gray-200 font-${sessionSettings.fontFamily}`}
     >
       <div className="w-full text-center px-4" style={{ height: "8rem" }}>
         <span
-          className="text-2xl sm:text-5xl transition-opacity duration-300 break-words"
+          className="text-2xl sm:text-5xl break-words reading-line"
+          style={lineStyle}
           key={currentIndex}
         >
           {currentChunk}

@@ -1,4 +1,5 @@
-import { PRESETS } from "./constants";
+import { PRESETS } from "./constants.ts";
+import { arrivals, rhythm } from "./wordMotion.ts";
 import type { SessionMode } from "./types";
 export const themes = {
   "Midnight Aurora": ["#090c20", "#26315d", "#80e6cf", "#c5a7ff", "#f6f7ff"],
@@ -25,6 +26,7 @@ export const motions = [
   "Flow",
 ];
 export const defaults = {
+  ...rhythm,
   theme: Object.keys(themes)[0],
   motion: "Drift",
   fontFamily: "serif",
@@ -41,6 +43,7 @@ export type Style = typeof defaults;
 export type Stage = {
   mode: SessionMode;
   duration: number;
+  seed?: number;
   words: string[];
   affirmation?: string;
   text?: string;
@@ -76,7 +79,8 @@ export function save(key: string, value: unknown) {
   }
 }
 export function validate(data: Profile, modes: string[]) {
-  const { steps, style, name } = data;
+  const { steps, name } = data;
+  const style = { ...rhythm, ...data.style };
   const valid = (s: unknown, n = 300) =>
     typeof s === "string" && !!s.trim() && s.length <= n;
   if (
@@ -87,6 +91,7 @@ export function validate(data: Profile, modes: string[]) {
     steps.some(
       (s) =>
         !modes.includes(s.mode) ||
+        (s.seed !== undefined && !Number.isInteger(s.seed)) ||
         !Number.isFinite(s.duration) ||
         s.duration < 0 ||
         s.duration > 180 ||
@@ -108,6 +113,11 @@ export function validate(data: Profile, modes: string[]) {
   if (
     !Object.keys(themes).includes(style.theme) ||
     !motions.includes(style.motion) ||
+    !arrivals.includes(style.transition) ||
+    style.hold < 2 ||
+    style.hold > 12 ||
+    style.fade < 0.5 ||
+    style.fade > 3 ||
     !["serif", "sans", "mono"].includes(style.fontFamily) ||
     Object.entries(defaults).some(([k, v]) =>
       typeof v === "number"
@@ -116,7 +126,7 @@ export function validate(data: Profile, modes: string[]) {
     )
   )
     throw Error();
-  return data;
+  return { ...data, style };
 }
 export function download(blob: Blob, name: string) {
   const a = document.createElement("a");
