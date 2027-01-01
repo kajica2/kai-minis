@@ -1,0 +1,28 @@
+name: Sonic Weaver recording
+on:
+  pull_request:
+    paths:
+      - 'tools/sonic-weaver/**'
+      - '.github/workflows/sonic-weaver-recording.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: tools/sonic-weaver/source
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - name: Verify committed deployed bundle matches source build
+        run: |
+          cmp dist/index.html ../index.html
+          diff -r dist/assets ../assets
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:recording

@@ -94,7 +94,7 @@
       "title": "Sonic Weaver",
       "launch": "./tools/sonic-weaver/",
       "origin": "https://github.com/kajica2/sonic-weaver",
-      "notes": "Browser Web Audio, local presets and timed listening experiments; not a medical tool."
+      "notes": "Browser Web Audio, local presets, timed listening experiments and internal mix recording/export; not a medical tool."
     },
     {
       "id": "sirenic-engine",

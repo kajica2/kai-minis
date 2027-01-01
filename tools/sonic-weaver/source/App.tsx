@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAudioEngine } from './hooks/useAudioEngine';
+import { MixRecorder } from './components/MixRecorder';
 import { NoiseType, Preset, HealingSessionPreset, HealingGoal, BinauralSettings, IsochronicSettings, NoiseSettings, BreathingSettings, BreathingPatternName, BreathingPattern } from './types';
 import { GeneratorControl } from './components/GeneratorControl';
 import { Slider } from './components/Slider';
@@ -263,6 +264,7 @@ const App: React.FC = () => {
                 </header>
 
                 <main className="space-y-10">
+                    <MixRecorder captureMix={audioEngine.captureMix} hasPlayingSound={isAnythingPlaying || !!activeSession} />
                     {activeSession && (
                         <div className="bg-sky-900/50 backdrop-blur-sm p-4 rounded-2xl shadow-lg border border-sky-500/50">
                             <div className="flex justify-between items-center mb-2">
