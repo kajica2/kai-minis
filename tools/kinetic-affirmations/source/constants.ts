@@ -1,6 +1,5 @@
 import type { Preset } from './types';
 
-export const NUM_FLASHING_WORDS = 25;
 
 export const LOCAL_STORAGE_KEY = 'kai-minis-kinetic-affirmations-words';
 export const LOCAL_STORAGE_SETTINGS_KEY = 'kai-minis-kinetic-affirmations-settings';

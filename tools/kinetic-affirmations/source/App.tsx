@@ -1,280 +1,506 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { WelcomeScreen } from './components/WelcomeScreen';
-import { SessionCompleteScreen } from './components/SessionCompleteScreen';
-import { BreathingPacemaker } from './components/BreathingPacemaker';
-import { useAudioManager } from './hooks/useAudioManager';
-import { LOCAL_STORAGE_KEY, LOCAL_STORAGE_SETTINGS_KEY, WORD_LIST } from './constants';
-import type { SessionSettings, SessionMode, AmbientSoundType, BinauralBeatType, FontFamily } from './types';
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { WelcomeScreen } from "./components/WelcomeScreen";
+import { Field } from "./components/Field";
+import { Studio, ExportPanel } from "./components/Studio";
+import { Mixer, silent, useSound, unlock } from "./components/Mixer";
+import { BreathingPacemaker } from "./components/BreathingPacemaker";
+import { ThoughtReframing } from "./components/modes/ThoughtReframing";
+import { MindfulObservation } from "./components/modes/MindfulObservation";
+import { WordStorm } from "./components/modes/WordStorm";
+import { TextFocus } from "./components/modes/TextFocus";
+import { MindfulJournaling } from "./components/modes/MindfulJournaling";
+import {
+  LOCAL_STORAGE_KEY,
+  LOCAL_STORAGE_SETTINGS_KEY,
+  PRESETS,
+  WORD_LIST,
+} from "./constants";
+import {
+  MODES_INFO,
+  defaults,
+  read,
+  save,
+  preset,
+  type Stage,
+  type Style,
+} from "./studio";
+import type { SessionSettings } from "./types";
 
-// Import session mode components
-import { KineticField } from './components/modes/KineticField';
-import { ThoughtReframing } from './components/modes/ThoughtReframing';
-import { MindfulObservation } from './components/modes/MindfulObservation';
-import { SomaticBreathing } from './components/modes/SomaticBreathing';
-import { WordStorm } from './components/modes/WordStorm';
-import { TextFocus } from './components/modes/TextFocus';
-import { SubliminalField } from './components/modes/SubliminalField';
-import { MindfulJournaling } from './components/modes/MindfulJournaling';
-
-
-const getInitialWordList = (): string[] => {
+const sample = preset();
+function initialStyle() {
+  let legacy;
   try {
-    const savedWords = window.localStorage.getItem(LOCAL_STORAGE_KEY);
-    if (savedWords) {
-      const parsedWords = JSON.parse(savedWords);
-      if (Array.isArray(parsedWords) && parsedWords.length > 0) return parsedWords;
-    }
-  } catch (error) { console.error("Failed to parse words from localStorage", error); }
-  return WORD_LIST;
-};
-
-const getInitialSettings = (): SessionSettings => {
-    try {
-        const savedSettings = window.localStorage.getItem(LOCAL_STORAGE_SETTINGS_KEY);
-        if (savedSettings) {
-            const parsed = JSON.parse(savedSettings);
-            return {
-                ambient: parsed.ambient || 'none', binaural: parsed.binaural || 'none',
-                subliminal: false, visualSubliminal: parsed.visualSubliminal || false,
-                fontFamily: parsed.fontFamily || 'serif',
-            };
-        }
-    } catch (error) { console.error("Failed to parse settings from localStorage", error); }
-    return { ambient: 'none', binaural: 'none', subliminal: false, visualSubliminal: false, fontFamily: 'serif' };
-};
-
-
-const SettingsPanel: React.FC<{
-  isOpen: boolean; onClose: () => void; onSaveWords: (words: string[]) => void;
-  onResetWords: () => void; currentWords: string[]; wordDensity: number;
-  onDensityChange: (density: number) => void; animationSpeed: number; onSpeedChange: (speed: number) => void;
-  sessionSettings: SessionSettings; onSettingsChange: (settings: Partial<SessionSettings>) => void;
-}> = ({ isOpen, onClose, onSaveWords, onResetWords, currentWords, wordDensity, onDensityChange, animationSpeed, onSpeedChange, sessionSettings, onSettingsChange, }) => {
-  const [text, setText] = useState(currentWords.join(', '));
-  useEffect(() => { setText(currentWords.join(', ')); }, [currentWords, isOpen]);
-  if (!isOpen) return null;
-
-  const handleSave = () => {
-    const newWords = text.split(',').map(w => w.trim()).filter(Boolean);
-    if (newWords.length > 0) onSaveWords(newWords);
-    onClose();
-  };
-  const handleReset = () => { onResetWords(); setText(WORD_LIST.join(', ')); }
-
-  const renderToggleButton = (label: string, value: string, currentValue: string, setter: (val: string) => void) => (
-    <button onClick={() => setter(value)} className={`px-3 py-1 rounded text-xs transition-colors ${currentValue === value ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}`}>{label}</button>
-  );
-
+    legacy = JSON.parse(
+      localStorage.getItem(LOCAL_STORAGE_SETTINGS_KEY) || "null",
+    );
+  } catch {}
+  return read<Style>("style", {
+    ...defaults,
+    fontFamily: legacy?.fontFamily || "serif",
+    accent: !!legacy?.visualSubliminal,
+  });
+}
+function Dialog({ close, children }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current!;
+    d.showModal();
+    return () => d.close();
+  }, []);
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-70 z-50 flex items-center justify-center backdrop-blur-sm">
-      <div className="bg-gray-900 border border-gray-700 rounded-lg p-6 w-11/12 max-w-2xl max-h-[90dvh] overflow-y-auto text-white font-mono shadow-2xl space-y-6">
-        <div>
-            <h2 className="text-xl mb-2 text-gray-300">Customize Word List</h2>
-            <p className="text-sm text-gray-500 mb-4">Enter your own words, affirmations, or concepts below, separated by commas.</p>
-            <textarea value={text} onChange={(e) => setText(e.target.value)} className="w-full h-32 p-3 bg-gray-800 border border-gray-600 rounded-md text-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="e.g. Focus, Create, Learn..." />
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-gray-700">
-          <div className="flex flex-col space-y-2">
-            <label htmlFor="density-slider" className="text-sm text-gray-400">Word Density: {wordDensity}</label>
-            <input id="density-slider" type="range" min="50" max="300" step="10" value={wordDensity} onChange={(e) => onDensityChange(parseInt(e.target.value, 10))} className="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer" />
-          </div>
-          <div className="flex flex-col space-y-2">
-            <label htmlFor="speed-slider" className="text-sm text-gray-400">Animation Speed: {animationSpeed.toFixed(1)}x</label>
-            <input id="speed-slider" type="range" min="0.5" max="2.0" step="0.1" value={animationSpeed} onChange={(e) => onSpeedChange(parseFloat(e.target.value))} className="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer" />
-          </div>
-        </div>
-        <div className="pt-4 border-t border-gray-700 space-y-4">
-            <h3 className="text-lg text-gray-300">Audio Immersion</h3><p className="text-xs text-gray-400">Start at a low volume. Spoken words use a local voice only, if available.</p>
-             <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                    <p className="text-sm text-gray-400">Ambient Sound</p>
-                    <div className="flex space-x-2">
-                        {renderToggleButton('None', 'none', sessionSettings.ambient, (val) => onSettingsChange({ ambient: val as AmbientSoundType }))}
-                        {renderToggleButton('Brown Noise', 'brown-noise', sessionSettings.ambient, (val) => onSettingsChange({ ambient: val as AmbientSoundType }))}
-                    </div>
-                </div>
-                 <div className="flex items-center justify-between">
-                    <p className="text-sm text-gray-400">Binaural Beats</p>
-                    <div className="flex space-x-2">
-                        {renderToggleButton('None', 'none', sessionSettings.binaural, (val) => onSettingsChange({ binaural: val as BinauralBeatType }))}
-                        {renderToggleButton('10 Hz', 'alpha', sessionSettings.binaural, (val) => onSettingsChange({ binaural: val as BinauralBeatType }))}
-                        {renderToggleButton('6 Hz', 'theta', sessionSettings.binaural, (val) => onSettingsChange({ binaural: val as BinauralBeatType }))}
-                    </div>
-                </div>
-                <div className="flex items-center justify-between">
-                    <p className="text-sm text-gray-400">Spoken words (local voice)</p>
-                    <button onClick={() => onSettingsChange({ subliminal: !sessionSettings.subliminal })} className={`px-3 py-1 rounded text-xs transition-colors ${sessionSettings.subliminal ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}`}>{sessionSettings.subliminal ? 'On' : 'Off'}</button>
-                </div>
-            </div>
-        </div>
-        <div className="pt-4 border-t border-gray-700 space-y-4">
-            <h3 className="text-lg text-gray-300">Visual Reinforcement</h3>
-            <div className="flex items-center justify-between">
-                <p className="text-sm text-gray-400">Visible accent word</p>
-                <button onClick={() => onSettingsChange({ visualSubliminal: !sessionSettings.visualSubliminal })} className={`px-3 py-1 rounded text-xs transition-colors ${sessionSettings.visualSubliminal ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}`}>{sessionSettings.visualSubliminal ? 'On' : 'Off'}</button>
-            </div>
-        </div>
-        <div className="pt-4 border-t border-gray-700 space-y-4">
-            <h3 className="text-lg text-gray-300">Typography</h3>
-            <div className="flex items-center justify-between">
-                <p className="text-sm text-gray-400">Font Style</p>
-                <div className="flex space-x-2">
-                    {renderToggleButton('Serif', 'serif', sessionSettings.fontFamily, (val) => onSettingsChange({ fontFamily: val as FontFamily }))}
-                    {renderToggleButton('Sans-Serif', 'sans', sessionSettings.fontFamily, (val) => onSettingsChange({ fontFamily: val as FontFamily }))}
-                    {renderToggleButton('Monospace', 'mono', sessionSettings.fontFamily, (val) => onSettingsChange({ fontFamily: val as FontFamily }))}
-                </div>
-            </div>
-        </div>
-        <div className="flex justify-end mt-6 space-x-4">
-          <button onClick={handleReset} className="px-4 py-2 rounded-md text-gray-400 hover:bg-gray-700 transition-colors">Reset Words</button>
-          <button onClick={handleSave} className="px-4 py-2 bg-blue-600 rounded-md text-white hover:bg-blue-500 transition-colors">Save & Close</button>
-        </div>
-      </div>
+    <dialog
+      ref={ref}
+      className="shell"
+      aria-label="Studio settings"
+      onCancel={close}
+    >
+      <div className="stack">{children}</div>
+    </dialog>
+  );
+}
+function Words({ stage, apply }) {
+  const [text, edit] = useState(stage.words.join(", ")),
+    [phrase, write] = useState(stage.affirmation || "");
+  const words = text
+    .split(/[,\n]/)
+    .map((x) => x.trim().slice(0, 500))
+    .filter(Boolean)
+    .slice(0, 500);
+  return (
+    <div className="stack">
+      {stage.affirmation && (
+        <label>
+          Central phrase
+          <input
+            maxLength={300}
+            value={phrase}
+            onChange={(e) => write(e.target.value)}
+          />
+        </label>
+      )}
+      <label>
+        Words separated by commas
+        <textarea
+          rows={6}
+          value={text}
+          onChange={(e) => edit(e.target.value)}
+        />
+      </label>
+      <button onClick={() => edit(WORD_LIST.join(", "))}>Reset words</button>
+      <button
+        className="primary"
+        disabled={!words.length || (!!stage.affirmation && !phrase.trim())}
+        onClick={() => {
+          try {
+            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(words));
+          } catch {
+            alert("Words available for this session only.");
+          }
+          apply({ ...stage, words, affirmation: phrase.trim() });
+        }}
+      >
+        Save list locally & apply
+      </button>
     </div>
   );
-};
-
-
-const App: React.FC = () => {
-  const [sessionState, setSessionState] = useState<'welcome' | 'breathing' | 'running' | 'finished'>('welcome');
-  const [sessionMode, setSessionMode] = useState<SessionMode | null>(null);
-  const [sessionConfig, setSessionConfig] = useState<any>({});
-  const [sessionEndTime, setSessionEndTime] = useState<number | null>(null);
-
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [activeWordList, setActiveWordList] = useState<string[]>(getInitialWordList);
-  const [wordDensity, setWordDensity] = useState(120);
-  const [animationSpeed, setAnimationSpeed] = useState(1.0);
-  
-  const audioManager = useAudioManager();
-  const [sessionSettings, setSessionSettings] = useState<SessionSettings>(getInitialSettings);
-
-  const handleSettingsChange = (newSettings: Partial<SessionSettings>) => {
-      setSessionSettings(prev => {
-          const updated = { ...prev, ...newSettings };
-          try { window.localStorage.setItem(LOCAL_STORAGE_SETTINGS_KEY, JSON.stringify(updated)); } 
-          catch (error) { console.error("Failed to save settings", error); }
-          return updated;
-      });
-  };
-
-  useEffect(() => {
-    if (sessionState === 'running') {
-      audioManager.updateSettings({ ...sessionSettings, wordList: activeWordList });
+}
+export default function App() {
+  const [steps, change] = useState<Stage[]>([]),
+    [queue, queueSet] = useState<Stage[]>([]),
+    [index, jump] = useState(0),
+    [revision, restart] = useState(0);
+  const [state, go] = useState<"home" | "intro" | "play" | "done">("home");
+  const [paused, pause] = useState(false),
+    [muted, mute] = useState(false),
+    [mix, mixSet] = useState(silent);
+  const [idle, setIdle] = useState(false);
+  const [panel, open] = useState(""),
+    [hidden, hide] = useState(false),
+    [style, setStyle] = useState(initialStyle);
+  const [recent, remember] = useState(() => read<number[]>("recent", [])),
+    [favorites, favorite] = useState(() => read<Stage[]>("favorites", []));
+  const [elapsed, tick] = useState(0),
+    clock = useRef(0);
+  const stage = queue[index] || sample,
+    mode = stage.mode,
+    field = ["kineticField", "subliminalField"].includes(mode),
+    journal = mode === "mindfulJournaling";
+  const remaining = Math.max(0, Math.ceil(stage.duration * 60 - elapsed)),
+    expired = !!stage.duration && !remaining;
+  const frozen = paused || !!panel || expired;
+  const currentFavorite = favorites.some(
+    (f) => f.affirmation === stage.affirmation,
+  );
+  const playing = state === "play";
+  useSound(mix, stage, playing && !frozen && !muted);
+  function reset(i: number) {
+    clock.current = 0;
+    tick(0);
+    jump(i);
+    restart((x) => x + 1);
+    pause(false);
+    hide(false);
+    open("");
+  }
+  function run(items: Stage[], quick = false, intro = false) {
+    if (!items.length) return;
+    if (!quick && (mix.tone || mix.noise !== "Off")) unlock();
+    const n = PRESETS.findIndex((p) => p.affirmation === items[0].affirmation);
+    if (n >= 0) {
+      const next = [n, ...recent.filter((i) => i !== n)].slice(0, 4);
+      remember(next);
+      save("recent", next);
     }
-  }, [sessionSettings, sessionState, audioManager, activeWordList]);
-
-  useEffect(() => {
-    if (sessionState === 'running') audioManager.start({ ...sessionSettings, wordList: activeWordList });
-    else if (sessionState === 'welcome' || sessionState === 'finished') audioManager.stop();
-  }, [sessionState, audioManager, sessionSettings, activeWordList]);
-
-  useEffect(() => { return () => { audioManager.stop(); } }, [audioManager]);
-  
-  useEffect(() => {
-    if (sessionState !== 'running' || !sessionEndTime) return;
-    const remainingTime = sessionEndTime - Date.now();
-    if (remainingTime <= 0) {
-      setSessionState('finished');
-      return;
-    }
-    const timer = setTimeout(() => setSessionState('finished'), remainingTime);
-    return () => clearTimeout(timer);
-  }, [sessionState, sessionEndTime]);
-
-  const handleSaveWords = (newWords: string[]) => {
-      setActiveWordList(newWords);
-      try { window.localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(newWords)); } 
-      catch (error) { console.error("Failed to save words to localStorage", error); }
-  };
-  
-  const handleResetWords = () => {
-      setActiveWordList(WORD_LIST);
-       try { window.localStorage.removeItem(LOCAL_STORAGE_KEY); } 
-       catch (error) { console.error("Failed to remove words from localStorage", error); }
-  };
-  
-  const handleStartSession = (mode: SessionMode, config: any) => {
-    setSessionMode(mode);
-    setSessionConfig(config);
-    if (Array.isArray(config.words) && config.words.length) setActiveWordList(config.words);
-    setSessionEndTime(null);
-
-    // Enable visible accent words in the gentle field mode
-    if (mode === 'subliminalField') {
-      handleSettingsChange({ visualSubliminal: true });
-    }
-
-    audioManager.initialize();
-    if (mode === 'somaticBreathing' || mode === 'mindfulJournaling') {
-      setSessionEndTime(config.duration > 0 ? Date.now() + config.duration * 60000 : null);
-      setSessionState('running');
-    } else setSessionState('breathing');
-  };
-
-  const handleBreathingComplete = useCallback(() => {
-    setSessionEndTime(sessionConfig.duration > 0 ? Date.now() + sessionConfig.duration * 60000 : null);
-    setSessionState('running');
-  }, [sessionConfig.duration]);
-  const handleSessionComplete = useCallback(() => setSessionState('finished'), []);
-
-  const handleRestart = () => {
-    audioManager.stop();
-    setIsSettingsOpen(false);
-    setSessionState('welcome');
-    setSessionMode(null);
-    setSessionConfig({});
-    setSessionEndTime(null);
-  };
-
-  const renderSession = () => {
-    const props = {
-      ...sessionConfig,
-      words: activeWordList,
-      sessionSettings,
-      animationSpeed,
-      wordDensity,
-      onComplete: handleSessionComplete,
-      onBack: handleRestart,
-    };
-    switch(sessionMode) {
-      case 'kineticField': return <KineticField {...props} />;
-      case 'thoughtReframing': return <ThoughtReframing {...props} />;
-      case 'mindfulObservation': return <MindfulObservation {...props} />;
-      case 'somaticBreathing': return <SomaticBreathing {...props} />;
-      case 'wordStorm': return <WordStorm {...props} />;
-      case 'textFocus': return <TextFocus {...props} />;
-      case 'subliminalField': return <SubliminalField {...props} />;
-      case 'mindfulJournaling': return <MindfulJournaling {...props} />;
-      default: return <SessionCompleteScreen onRestart={handleRestart} />; // Fallback
+    queueSet(items);
+    reset(0);
+    mute(quick);
+    go(intro ? "intro" : "play");
+  }
+  const begin = useCallback(() => go("play"), []);
+  function safe() {
+    return (
+      !journal ||
+      !document
+        .querySelector<HTMLTextAreaElement>('[aria-label="Journal draft"]')
+        ?.value.trim() ||
+      confirm("Leave the journal and discard the open draft?")
+    );
+  }
+  function exit() {
+    if (!safe()) return;
+    reset(0);
+    queueSet([]);
+    go("home");
+    mixSet(silent);
+    if (document.fullscreenElement) document.exitFullscreen();
+  }
+  function advance() {
+    if (!safe()) return;
+    if (index + 1 < queue.length) reset(index + 1);
+    else {
+      go("done");
+      open("");
     }
   }
-
+  function full() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else
+      document.documentElement
+        .requestFullscreen?.()
+        .catch(() => alert("Fullscreen unavailable."));
+  }
+  useEffect(() => {
+    if (!playing || frozen) return;
+    let last = performance.now();
+    const timer = setInterval(() => {
+      const now = performance.now();
+      clock.current += (now - last) / 1000;
+      last = now;
+      tick(Math.floor(clock.current));
+    }, 250);
+    return () => clearInterval(timer);
+  }, [playing, frozen, revision]);
+  useEffect(() => {
+    if (expired && playing && !journal) advance();
+  }, [expired, playing, journal]);
+  useEffect(() => {
+    setIdle(false);
+    if (!playing || frozen || hidden || journal || mode === "textFocus") return;
+    let timeout: number;
+    function wake() {
+      setIdle(false);
+      clearTimeout(timeout);
+      timeout = window.setTimeout(() => setIdle(true), 4500);
+    }
+    const events = ["pointermove", "pointerdown", "keydown", "focusin"];
+    events.forEach((name) => window.addEventListener(name, wake));
+    wake();
+    return () => {
+      clearTimeout(timeout);
+      events.forEach((name) => window.removeEventListener(name, wake));
+    };
+  }, [playing, frozen, hidden, journal, mode, revision]);
+  useEffect(() => {
+    if (expired && journal) hide(false);
+  }, [expired, journal]);
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (
+        !playing ||
+        panel ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
+        (e.target as HTMLElement).closest("input,textarea,select")
+      )
+        return;
+      if (e.code === "Space" && !(e.target as HTMLElement).closest("button")) {
+        e.preventDefault();
+        pause((v) => !v);
+      }
+      if (e.key === "m") mute((v) => !v);
+      if (e.key === "h") hide((v) => !v);
+      if (e.key === "f") full();
+      if (e.key === "Escape" && !document.fullscreenElement) exit();
+    }
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  });
+  const settings: SessionSettings = {
+    fontFamily: style.fontFamily as SessionSettings["fontFamily"],
+    ambient: "none",
+    binaural: "none",
+    subliminal: false,
+    visualSubliminal: style.accent,
+  };
+  const props = {
+    ...stage,
+    paused: frozen,
+    sessionSettings: settings,
+    animationSpeed: 0.25 + style.speed / 60,
+    onComplete: advance,
+  };
+  function content() {
+    switch (mode) {
+      case "mindfulJournaling":
+        return <MindfulJournaling {...props} />;
+      case "mindfulObservation":
+        return <MindfulObservation {...props} />;
+      case "wordStorm":
+        return <WordStorm {...props} />;
+      case "thoughtReframing":
+        return (
+          <ThoughtReframing
+            {...props}
+            negativeThought={stage.negativeThought!}
+          />
+        );
+      case "textFocus":
+        return <TextFocus {...props} text={stage.text!} wpm={stage.wpm!} />;
+      case "somaticBreathing":
+        return (
+          <div className="breath">
+            <div className="pacer">
+              {elapsed % 10 < 4 ? "Inhale" : "Exhale"}
+            </div>
+            <small>Follow at your own pace or stop anytime.</small>
+          </div>
+        );
+      default:
+        return <Field stage={stage} style={style} paused={frozen} />;
+    }
+  }
+  function replace(s: Stage) {
+    queueSet(queue.map((item, i) => (i === index ? s : item)));
+    open("");
+  }
+  function cycle(dir: number) {
+    const n = PRESETS.findIndex((p) => p.affirmation === stage.affirmation);
+    replace(
+      preset(
+        (Math.max(n, 0) + dir + PRESETS.length) % PRESETS.length,
+        stage.duration,
+        mode,
+      ),
+    );
+  }
+  const tabs =
+    state === "home"
+      ? ["Style", "Export"]
+      : field
+        ? ["Style", "Words", "Audio", "Export"]
+        : mode === "wordStorm"
+          ? ["Words", "Audio"]
+          : ["Audio"];
+  const preview =
+    state === "home"
+      ? steps.find(
+          (s) => s.mode === "kineticField" || s.mode === "subliminalField",
+        ) || sample
+      : stage;
   return (
-    <main className="relative w-full h-[100dvh] bg-black overflow-hidden">
-      {sessionState === 'welcome' && <WelcomeScreen onStart={handleStartSession} />}
-      {sessionState === 'breathing' && <><BreathingPacemaker onComplete={handleBreathingComplete} /><button className="absolute top-4 right-4 text-gray-300 z-50" onClick={handleRestart}>Exit session</button></>}
-      {sessionState === 'running' && renderSession()}
-      {sessionState === 'finished' && <SessionCompleteScreen onRestart={handleRestart} />}
-
-      {(sessionState === 'running' || sessionState === 'breathing') && (
-        <>
-        <SettingsPanel 
-            isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)}
-            onSaveWords={handleSaveWords} onResetWords={handleResetWords}
-            currentWords={activeWordList} wordDensity={wordDensity} onDensityChange={setWordDensity}
-            animationSpeed={animationSpeed} onSpeedChange={setAnimationSpeed}
-            sessionSettings={sessionSettings} onSettingsChange={handleSettingsChange}
+    <main className="relative w-full h-[100dvh] overflow-hidden">
+      {state === "home" && (
+        <WelcomeScreen
+          onStart={run}
+          steps={steps}
+          change={change}
+          style={style}
+          setStyle={setStyle}
+          open={() => open("Style")}
+          favorites={favorites}
+          recent={recent}
         />
-        <div className="absolute bottom-4 right-4 z-50 flex items-center space-x-4">
-            <button onClick={() => setIsSettingsOpen(true)} className="text-gray-600 hover:text-white transition-colors" aria-label="Settings">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0L8.21 5.15c-.5.38-1.02.7-1.59.94L4.1 5.5c-1.51-.21-2.65 1.09-2.24 2.56l.56 1.98c.15.53.22 1.09.22 1.66s-.07 1.13-.22 1.66l-.56 1.98c-.41 1.47.73 2.77 2.24 2.56l2.52-.59c.57-.24 1.09-.56 1.59-.94l.3 1.98c.38 1.56 2.6 1.56 2.98 0l.3-1.98c.5-.38 1.02-.7 1.59-.94l2.52.59c1.51.21 2.65-1.09 2.24-2.56l-.56-1.98a7.72 7.72 0 00-.22-1.66c0-.57.07-1.13.22-1.66l.56-1.98c.41-1.47-.73-2.77-2.24-2.56l-2.52.59a7.68 7.68 0 00-1.59.94L11.49 3.17zM10 13a3 3 0 100-6 3 3 0 000 6z" clipRule="evenodd" /></svg>
-            </button>
-        </div>
+      )}
+      {state === "intro" && (
+        <>
+          <BreathingPacemaker onComplete={begin} />
+          <button className="absolute top-4 right-4 z-50" onClick={exit}>
+            Exit session
+          </button>
         </>
+      )}
+      {state === "done" && (
+        <div className="shell breath">
+          <h1>Session complete</h1>
+          <div className="row">
+            <button onClick={() => run(queue, muted)}>Play again</button>
+            <button onClick={exit}>Main menu</button>
+          </div>
+        </div>
+      )}
+      {playing && (
+        <>
+          <div
+            key={revision}
+            className={
+              "scene " + (frozen ? "paused " : "") + (journal ? "journal" : "")
+            }
+          >
+            {content()}
+          </div>
+          {hidden ? (
+            <button className="reveal" onClick={() => hide(false)}>
+              Show controls
+            </button>
+          ) : (
+            <div className={"shell transport " + (idle ? "idle" : "")}>
+              <div className="bar top">
+                <button onClick={exit}>Exit</button>
+                <span>
+                  {queue.length > 1
+                    ? index + 1 + " / " + queue.length + " · "
+                    : ""}
+                  {MODES_INFO[mode].title}
+                </span>
+                <time>
+                  {stage.duration
+                    ? Math.floor(remaining / 60) +
+                      ":" +
+                      String(remaining % 60).padStart(2, "0")
+                    : "∞"}
+                </time>
+                {document.fullscreenEnabled && (
+                  <button aria-label="Fullscreen" onClick={full}>
+                    ⛶
+                  </button>
+                )}
+                <button onClick={() => hide(true)}>Hide</button>
+              </div>
+              <div className="dock row">
+                {expired && journal ? (
+                  <span>Time’s up · Save before leaving</span>
+                ) : (
+                  <>
+                    {field && (
+                      <button
+                        aria-label="Previous affirmation"
+                        onClick={() => cycle(-1)}
+                      >
+                        ‹
+                      </button>
+                    )}
+                    <button className="primary" onClick={() => pause(!paused)}>
+                      {paused ? "Resume" : "Pause"}
+                    </button>
+                    {field && (
+                      <>
+                        <button
+                          aria-label="Next affirmation"
+                          onClick={() => cycle(1)}
+                        >
+                          ›
+                        </button>
+                        <button
+                          aria-label="Favorite affirmation"
+                          aria-pressed={currentFavorite}
+                          onClick={() => {
+                            const list = currentFavorite
+                              ? favorites.filter(
+                                  (f) => f.affirmation !== stage.affirmation,
+                                )
+                              : [stage, ...favorites];
+                            if (save("favorites", list)) favorite(list);
+                          }}
+                        >
+                          {currentFavorite ? "♥" : "♡"}
+                        </button>
+                      </>
+                    )}
+                    <button
+                      onClick={() => {
+                        if (safe()) reset(index);
+                      }}
+                    >
+                      Restart
+                    </button>
+                    <button
+                      onClick={() => {
+                        unlock();
+                        mute(!muted);
+                      }}
+                    >
+                      {muted ? "Unmute" : "Mute"}
+                    </button>
+                    <button onClick={() => open(tabs[0])}>Settings</button>
+                  </>
+                )}
+                <button onClick={advance}>
+                  {index + 1 < queue.length ? "Next stage" : "Finish"}
+                </button>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+      {panel && (
+        <Dialog close={() => open("")}>
+          <div className="top">
+            <h2>{panel}</h2>
+            <button className="primary" onClick={() => open("")}>
+              Done
+            </button>
+          </div>
+          <div className="row">
+            {tabs.map((tab) => (
+              <button
+                key={tab}
+                aria-pressed={panel === tab}
+                onClick={() => open(tab)}
+              >
+                {tab}
+              </button>
+            ))}
+          </div>
+          {panel === "Style" && (
+            <>
+              <Studio style={style} stage={preview} set={setStyle} />
+              <button
+                onClick={() => {
+                  if (save("style", style)) open("");
+                }}
+              >
+                Save as default field style
+              </button>
+            </>
+          )}
+          {panel === "Audio" && (
+            <Mixer
+              mix={mix}
+              set={(m) => {
+                unlock();
+                mute(false);
+                mixSet(m);
+              }}
+            />
+          )}
+          {panel === "Words" && <Words stage={stage} apply={replace} />}
+          {panel === "Export" && <ExportPanel style={style} stage={preview} />}
+          <small>
+            Space pauses · M mutes · H hides controls · F toggles fullscreen
+          </small>
+        </Dialog>
       )}
     </main>
   );
-};
-
-export default App;
+}
