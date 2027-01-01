@@ -29,6 +29,7 @@ interface NoiseNodes {
 export const useAudioEngine = () => {
   const audioContextRef = useRef<AudioContext | null>(null);
   const outputRef = useRef<DynamicsCompressorNode | null>(null);
+  const masterGainRef = useRef<GainNode | null>(null);
   const binauralNodesRef = useRef<Map<string, BinauralNodes>>(new Map());
   const isochronicNodesRef = useRef<Map<string, IsochronicNodes>>(new Map());
   const noiseNodesRef = useRef<Map<string, NoiseNodes>>(new Map());
@@ -47,12 +48,36 @@ export const useAudioEngine = () => {
       limiter.threshold.value = -18; limiter.knee.value = 6; limiter.ratio.value = 20;
       const output = ctx.createGain(); output.gain.value = 0.5;
       limiter.connect(output).connect(ctx.destination); outputRef.current = limiter;
+      masterGainRef.current = output;
     }
     if (audioContextRef.current.state === 'suspended') {
       audioContextRef.current.resume();
     }
     return audioContextRef.current;
   }, []);
+
+  // Tap the exact post-limiter, post-master-gain mix; never request a mic.
+  const captureMix = useCallback(async () => {
+    const context = getAudioContext();
+    if (context.state !== 'running') await context.resume();
+    if (context.state !== 'running' || !masterGainRef.current) {
+      throw new Error('Audio playback is unavailable. Start a sound layer and try again.');
+    }
+    const master = masterGainRef.current;
+    const destination = context.createMediaStreamDestination();
+    master.connect(destination);
+    let released = false;
+    return {
+      stream: destination.stream,
+      release: () => {
+        if (released) return;
+        released = true;
+        try { master.disconnect(destination); } finally {
+          destination.stream.getTracks().forEach(track => track.stop());
+        }
+      },
+    };
+  }, [getAudioContext]);
 
   // --- Binaural Beats Controller ---
   const removeBinaural = useCallback((id: string) => {
@@ -375,6 +400,7 @@ export const useAudioEngine = () => {
 
 
   return {
+    captureMix,
     syncBinaural,
     removeBinaural,
     getBinauralIds,
