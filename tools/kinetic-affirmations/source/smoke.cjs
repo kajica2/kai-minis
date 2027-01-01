@@ -63,6 +63,36 @@ const { chromium } = require("playwright"),
       assert.ok(fs.statSync(path).size > 1000);
       console.log(k, fs.statSync(path).size);
       await dl.saveAs(join(dir, dl.suggestedFilename()));
+      // WebM duration metadata can be empty. Inspect the actual video packet timestamps.
+      if (["WEBM", "MP4"].includes(k)) {
+        const result = require("node:child_process").spawnSync(
+          "ffprobe",
+          [
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "packet=pts_time",
+            "-of",
+            "json",
+            path,
+          ],
+          { encoding: "utf8" },
+        );
+        if (result.error?.code === "ENOENT")
+          console.log("ffprobe unavailable, skipped packet timing");
+        else {
+          assert.equal(result.status, 0, result.stderr);
+          const packets = JSON.parse(result.stdout).packets;
+          const end = Math.max(...packets.map((p) => +p.pts_time));
+          console.log(k, packets.length, "frames, last timestamp", end);
+          assert.ok(
+            end > 5.5 && end < 6.5 && packets.length >= 60,
+            "Expected at least ten frames per second and a complete six-second export",
+          );
+        }
+      }
     }
     await click("Done");
     await click("Exit");

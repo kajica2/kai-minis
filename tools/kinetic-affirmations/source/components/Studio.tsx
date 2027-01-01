@@ -295,8 +295,17 @@ export function ExportPanel({ stage, style }: { stage: Stage; style: Style }) {
       clip(0, videoSeconds);
       const stream = canvas.captureStream(24);
       try {
+        // Chromium's default VP8 encoder can drop the end of a busy clip.
         const mime = "video/" + kind,
-          rec = new MediaRecorder(stream, { mimeType: mime }),
+          mimeType =
+            kind === "webm" &&
+            MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+              ? "video/webm;codecs=vp9"
+              : mime,
+          rec = new MediaRecorder(stream, {
+            mimeType,
+            videoBitsPerSecond: 4500000,
+          }),
           chunks: Blob[] = [];
         rec.ondataavailable = (e) => chunks.push(e.data);
         const done = new Promise<void>((resolve, reject) => {
@@ -366,7 +375,7 @@ export function ExportPanel({ stage, style }: { stage: Stage; style: Style }) {
           width: "min(100%, " + (40 * w) / h + "vh)",
         }}
       >
-        <Preview stage={stage} style={style} />
+        <Preview stage={stage} style={style} frozen={!!busy} />
       </div>
       <small>
         {w} × {h} · Silent video runs for {videoSeconds} seconds. GIF runs for{" "}

@@ -395,11 +395,19 @@ export function Field({
   );
 }
 
-export function Preview({ stage, style }: { stage: Stage; style: Style }) {
+export function Preview({
+  stage,
+  style,
+  frozen = false,
+}: {
+  stage: Stage;
+  style: Style;
+  frozen?: boolean;
+}) {
   const [paused, setPaused] = useState(false);
   return (
     <div className="preview-control">
-      <Field stage={stage} style={style} paused={paused} />
+      <Field stage={stage} style={style} paused={paused || frozen} />
       {!style.still && style.speed > 0 && (
         <button
           className="pause-preview"
