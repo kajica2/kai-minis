@@ -1,6 +1,8 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useAudioEngine } from './hooks/useAudioEngine';
 import { MixRecorder } from './components/MixRecorder';
+import { ActiveSoundscape, SoundscapeCollection } from './components/SoundscapeCollection';
+import { Soundscape, layersAt } from './soundscapeCollection';
 import { NoiseType, Preset, HealingSessionPreset, HealingGoal, BinauralSettings, IsochronicSettings, NoiseSettings, BreathingSettings, BreathingPatternName, BreathingPattern } from './types';
 import { GeneratorControl } from './components/GeneratorControl';
 import { Slider } from './components/Slider';
@@ -118,6 +120,44 @@ const App: React.FC = () => {
     const [sessionProgress, setSessionProgress] = useState(0);
     const [sessionTimeRemaining, setSessionTimeRemaining] = useState('');
 
+    // Curated collection playback shares the normal layer graph and recorder.
+    const [activeCollection, setActiveCollection] = useState<ActiveSoundscape | null>(null);
+    const collectionTimer = useRef<number | null>(null);
+    const releaseCollection = () => {
+        if (collectionTimer.current !== null) window.clearInterval(collectionTimer.current);
+        collectionTimer.current = null;
+        setActiveCollection(null);
+    };
+    const stopCollection = () => {
+        releaseCollection();
+        setBinauralLayers(layers => layers.map(layer => ({ ...layer, isPlaying: false })));
+        setIsochronicLayers(layers => layers.map(layer => ({ ...layer, isPlaying: false })));
+        setNoiseLayers(layers => layers.map(layer => ({ ...layer, isPlaying: false })));
+    };
+    useEffect(() => () => {
+        if (collectionTimer.current !== null) window.clearInterval(collectionTimer.current);
+    }, []);
+    const playCollection = (preset: Soundscape) => {
+        releaseCollection();
+        if (activeSession) handleStopSession();
+        const started = performance.now();
+        const runId = crypto.randomUUID();
+        const tick = () => {
+            const elapsed = (performance.now() - started) / 1000;
+            if (preset.duration !== null && elapsed >= preset.duration) {
+                stopCollection();
+                return;
+            }
+            const frame = layersAt(preset, elapsed, runId);
+            setBinauralLayers(frame.binaural);
+            setIsochronicLayers(frame.isochronic);
+            setNoiseLayers(frame.noise);
+            setActiveCollection({ preset, elapsed });
+        };
+        tick();
+        if (preset.duration !== null) collectionTimer.current = window.setInterval(tick, 100);
+    };
+
     // --- Breathing Pacer Logic ---
     const currentPatternSequence = BREATHING_PATTERNS[breathingSettings.pattern].sequence;
     const currentPhase = breathingSettings.isPlaying ? currentPatternSequence[breathingPhaseIndex] : null;
@@ -154,12 +194,15 @@ const App: React.FC = () => {
 
     // --- Layer Management ---
     const addLayer = <T extends { id: string }>(setter: React.Dispatch<React.SetStateAction<T[]>>, defaults: Omit<T, 'id'>) => {
+        if (activeCollection) releaseCollection();
         setter(layers => [...layers, { id: crypto.randomUUID(), ...defaults } as T]);
     };
     const removeLayer = <T,>(setter: React.Dispatch<React.SetStateAction<T[]>>, id: string) => {
+        if (activeCollection) releaseCollection();
         setter(layers => layers.filter((l: any) => l.id !== id));
     };
     const updateLayer = <T,>(setter: React.Dispatch<React.SetStateAction<T[]>>, id: string, updates: Partial<T>) => {
+        if (activeCollection) releaseCollection();
         setter(layers => layers.map((l: any) => l.id === id ? { ...l, ...updates } : l));
     };
     
@@ -170,7 +213,7 @@ const App: React.FC = () => {
         const stateIds = new Set();
         binauralLayers.forEach(layer => {
             stateIds.add(layer.id);
-            if (layer.isPlaying) audioEngine.syncBinaural(layer);
+            if (layer.isPlaying) audioEngine.syncBinaural(layer, activeCollection ? 0.035 : 0);
             else audioEngine.removeBinaural(layer.id);
         });
         engineIds.forEach(id => !stateIds.has(id) && audioEngine.removeBinaural(id));
@@ -182,7 +225,7 @@ const App: React.FC = () => {
         const stateIds = new Set();
         isochronicLayers.forEach(layer => {
             stateIds.add(layer.id);
-            if (layer.isPlaying) audioEngine.syncIsochronic(layer);
+            if (layer.isPlaying) audioEngine.syncIsochronic(layer, activeCollection ? 0.035 : 0);
             else audioEngine.removeIsochronic(layer.id);
         });
         engineIds.forEach(id => !stateIds.has(id) && audioEngine.removeIsochronic(id));
@@ -194,7 +237,7 @@ const App: React.FC = () => {
         const stateIds = new Set();
         noiseLayers.forEach(layer => {
             stateIds.add(layer.id);
-            if (layer.isPlaying) audioEngine.syncNoise(layer);
+            if (layer.isPlaying) audioEngine.syncNoise(layer, activeCollection ? 0.035 : 0);
             else audioEngine.removeNoise(layer.id);
         });
         engineIds.forEach(id => !stateIds.has(id) && audioEngine.removeNoise(id));
@@ -223,6 +266,7 @@ const App: React.FC = () => {
     };
 
     const handleLoadPreset = (preset: Preset) => {
+        if (activeCollection) releaseCollection();
         if (activeSession) handleStopSession();
         // Ensure at least one layer exists, even if preset is empty.
         setBinauralLayers(preset.binaural.length ? preset.binaural : [{ id: crypto.randomUUID(), ...defaultBinaural }]);
@@ -265,6 +309,7 @@ const App: React.FC = () => {
 
                 <main className="space-y-10">
                     <MixRecorder captureMix={audioEngine.captureMix} hasPlayingSound={isAnythingPlaying || !!activeSession} />
+                    <SoundscapeCollection active={activeCollection} onPlay={playCollection} onStop={stopCollection} />
                     {activeSession && (
                         <div className="bg-sky-900/50 backdrop-blur-sm p-4 rounded-2xl shadow-lg border border-sky-500/50">
                             <div className="flex justify-between items-center mb-2">
