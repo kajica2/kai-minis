@@ -26,6 +26,14 @@ interface NoiseNodes {
   analyser: AnalyserNode;
 }
 
+// Smooth collection automation without changing ordinary manual controls.
+function setParameter(param: AudioParam, value: number, context: AudioContext, smoothing: number) {
+  if (smoothing > 0) {
+    param.cancelScheduledValues(context.currentTime);
+    param.setTargetAtTime(value, context.currentTime, smoothing);
+  } else param.setValueAtTime(value, context.currentTime);
+}
+
 export const useAudioEngine = () => {
   const audioContextRef = useRef<AudioContext | null>(null);
   const outputRef = useRef<DynamicsCompressorNode | null>(null);
@@ -85,7 +93,8 @@ export const useAudioEngine = () => {
     if (node) {
       const { oscL, oscR, gain, analyser } = node;
       const context = getAudioContext();
-      gain.gain.setValueAtTime(gain.gain.value, context.currentTime)
+      gain.gain.cancelScheduledValues(context.currentTime);
+      gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), context.currentTime)
       gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.5)
 
       setTimeout(() => {
@@ -106,7 +115,7 @@ export const useAudioEngine = () => {
     }
   }, [getAudioContext]);
   
-  const syncBinaural = useCallback((settings: BinauralSettings) => {
+  const syncBinaural = useCallback((settings: BinauralSettings, smoothing = 0) => {
     const context = getAudioContext();
     const existingNodes = binauralNodesRef.current.get(settings.id);
 
@@ -114,9 +123,9 @@ export const useAudioEngine = () => {
         const { oscL, oscR, gain } = existingNodes;
         oscL.type = settings.waveform;
         oscR.type = settings.waveform;
-        oscL.frequency.setValueAtTime(settings.baseFreq - settings.beatFreq / 2, context.currentTime);
-        oscR.frequency.setValueAtTime(settings.baseFreq + settings.beatFreq / 2, context.currentTime);
-        gain.gain.setValueAtTime(settings.vol, context.currentTime);
+        setParameter(oscL.frequency, settings.baseFreq - settings.beatFreq / 2, context, smoothing);
+        setParameter(oscR.frequency, settings.baseFreq + settings.beatFreq / 2, context, smoothing);
+        setParameter(gain.gain, settings.vol, context, smoothing);
     } else { // Create new nodes
         const oscL = context.createOscillator();
         const oscR = context.createOscillator();
@@ -154,8 +163,8 @@ export const useAudioEngine = () => {
     if (node) {
       const { osc, lfo, gain, analyser } = node;
       const context = getAudioContext();
-       gain.gain.cancelScheduledValues(context.currentTime);
-       gain.gain.setValueAtTime(gain.gain.value, context.currentTime);
+      gain.gain.cancelScheduledValues(context.currentTime);
+      gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), context.currentTime);
        gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.5);
 
       setTimeout(() => {
@@ -176,16 +185,16 @@ export const useAudioEngine = () => {
     }
   }, [getAudioContext]);
   
-  const syncIsochronic = useCallback((settings: IsochronicSettings) => {
+  const syncIsochronic = useCallback((settings: IsochronicSettings, smoothing = 0) => {
     const context = getAudioContext();
     const existingNodes = isochronicNodesRef.current.get(settings.id);
 
     if (existingNodes) {
         const { osc, lfo, lfoGain } = existingNodes;
         osc.type = settings.waveform;
-        osc.frequency.setValueAtTime(settings.toneFreq, context.currentTime);
-        lfo.frequency.setValueAtTime(settings.pulseFreq, context.currentTime);
-        lfoGain.gain.setValueAtTime(settings.vol, context.currentTime);
+        setParameter(osc.frequency, settings.toneFreq, context, smoothing);
+        setParameter(lfo.frequency, settings.pulseFreq, context, smoothing);
+        setParameter(lfoGain.gain, settings.vol, context, smoothing);
     } else {
         const osc = context.createOscillator();
         const gain = context.createGain();
@@ -220,7 +229,8 @@ export const useAudioEngine = () => {
     if (node) {
       const { source, gain, analyser } = node;
       const context = getAudioContext();
-      gain.gain.setValueAtTime(gain.gain.value, context.currentTime)
+      gain.gain.cancelScheduledValues(context.currentTime);
+      gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), context.currentTime)
       gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.5)
       
       setTimeout(() => {
@@ -239,16 +249,18 @@ export const useAudioEngine = () => {
     }
   }, [getAudioContext]);
   
-  const syncNoise = useCallback((settings: NoiseSettings) => {
+  const syncNoise = useCallback((settings: NoiseSettings, smoothing = 0) => {
     const context = getAudioContext();
     const existingNodes = noiseNodesRef.current.get(settings.id);
 
     if (existingNodes) {
         const { gain, filter } = existingNodes;
-        gain.gain.linearRampToValueAtTime(settings.vol, context.currentTime + 0.1);
+        if (smoothing > 0) setParameter(gain.gain, settings.vol, context, smoothing);
+        else gain.gain.linearRampToValueAtTime(settings.vol, context.currentTime + 0.1);
         if (filter) {
-            filter.frequency.linearRampToValueAtTime(settings.filterFreq, context.currentTime + 0.1);
-            filter.Q.setValueAtTime(settings.filterQ, context.currentTime);
+            if (smoothing > 0) setParameter(filter.frequency, settings.filterFreq, context, smoothing);
+            else filter.frequency.linearRampToValueAtTime(settings.filterFreq, context.currentTime + 0.1);
+            setParameter(filter.Q, settings.filterQ, context, smoothing);
         }
         // Note: Noise type cannot be changed on an active node.
     } else {
