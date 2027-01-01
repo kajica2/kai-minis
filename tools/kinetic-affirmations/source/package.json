@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "node smoke.cjs",
     "typecheck": "tsc --noEmit",
-    "offline": "node offline.mjs"
+    "offline": "node offline.mjs",
+    "test:words": "node --test wordMotion.test.mjs"
   },
   "dependencies": {
     "gifenc": "^1.0.3",

@@ -1,12 +1,11 @@
+import { WordLibrary } from "./components/WordLibrary";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { WelcomeScreen } from "./components/WelcomeScreen";
 import { Field } from "./components/Field";
 import { Studio, ExportPanel } from "./components/Studio";
 import { Mixer, silent, useSound, unlock } from "./components/Mixer";
 import { BreathingPacemaker } from "./components/BreathingPacemaker";
-import { ThoughtReframing } from "./components/modes/ThoughtReframing";
-import { MindfulObservation } from "./components/modes/MindfulObservation";
-import { WordStorm } from "./components/modes/WordStorm";
+
 import { TextFocus } from "./components/modes/TextFocus";
 import { MindfulJournaling } from "./components/modes/MindfulJournaling";
 import {
@@ -34,11 +33,14 @@ function initialStyle() {
       localStorage.getItem(LOCAL_STORAGE_SETTINGS_KEY) || "null",
     );
   } catch {}
-  return read<Style>("style", {
+  return {
     ...defaults,
-    fontFamily: legacy?.fontFamily || "serif",
-    accent: !!legacy?.visualSubliminal,
-  });
+    ...read<Style>("style", {
+      ...defaults,
+      fontFamily: legacy?.fontFamily || "serif",
+      accent: !!legacy?.visualSubliminal,
+    }),
+  };
 }
 function Dialog({ close, children }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -58,48 +60,52 @@ function Dialog({ close, children }) {
     </dialog>
   );
 }
-function Words({ stage, apply }) {
-  const [text, edit] = useState(stage.words.join(", ")),
-    [phrase, write] = useState(stage.affirmation || "");
-  const words = text
-    .split(/[,\n]/)
-    .map((x) => x.trim().slice(0, 500))
-    .filter(Boolean)
-    .slice(0, 500);
+function Words({
+  stage,
+  update,
+}: {
+  stage: Stage;
+  update: (s: Stage) => void;
+}) {
+  const words = stage.words;
+  const [phrase, write] = useState(stage.affirmation || "");
+
   return (
     <div className="stack">
-      {stage.affirmation && (
+      {["kineticField", "subliminalField"].includes(stage.mode) && (
         <label>
           Central phrase
           <input
             maxLength={300}
             value={phrase}
-            onChange={(e) => write(e.target.value)}
+            onChange={(e) => {
+              write(e.target.value);
+              if (e.target.value.trim())
+                update({ ...stage, affirmation: e.target.value.trim() });
+            }}
           />
         </label>
       )}
-      <label>
-        Words separated by commas
-        <textarea
-          rows={6}
-          value={text}
-          onChange={(e) => edit(e.target.value)}
-        />
-      </label>
-      <button onClick={() => edit(WORD_LIST.join(", "))}>Reset words</button>
+      <WordLibrary
+        words={words}
+        change={(words) => update({ ...stage, words })}
+      />
+      <button onClick={() => update({ ...stage, words: WORD_LIST })}>
+        Reset words
+      </button>
       <button
-        className="primary"
         disabled={!words.length || (!!stage.affirmation && !phrase.trim())}
         onClick={() => {
           try {
             localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(words));
           } catch {
             alert("Words available for this session only.");
+            return;
           }
-          apply({ ...stage, words, affirmation: phrase.trim() });
+          alert("List stored as Last edited list.");
         }}
       >
-        Save list locally & apply
+        Remember as last edited list
       </button>
     </div>
   );
@@ -151,7 +157,12 @@ export default function App() {
       remember(next);
       save("recent", next);
     }
-    queueSet(items);
+    queueSet(
+      items.map((item) => ({
+        ...item,
+        seed: item.seed ?? Math.floor(Math.random() * 4294967296),
+      })),
+    );
     reset(0);
     mute(quick);
     go(intro ? "intro" : "play");
@@ -257,24 +268,13 @@ export default function App() {
     ...stage,
     paused: frozen,
     sessionSettings: settings,
-    animationSpeed: 0.25 + style.speed / 60,
+
     onComplete: advance,
   };
   function content() {
     switch (mode) {
       case "mindfulJournaling":
         return <MindfulJournaling {...props} />;
-      case "mindfulObservation":
-        return <MindfulObservation {...props} />;
-      case "wordStorm":
-        return <WordStorm {...props} />;
-      case "thoughtReframing":
-        return (
-          <ThoughtReframing
-            {...props}
-            negativeThought={stage.negativeThought!}
-          />
-        );
       case "textFocus":
         return <TextFocus {...props} text={stage.text!} wpm={stage.wpm!} />;
       case "somaticBreathing":
@@ -287,7 +287,7 @@ export default function App() {
           </div>
         );
       default:
-        return <Field stage={stage} style={style} paused={frozen} />;
+        return <Field live stage={stage} style={style} paused={frozen} />;
     }
   }
   function replace(s: Stage) {
@@ -296,21 +296,23 @@ export default function App() {
   }
   function cycle(dir: number) {
     const n = PRESETS.findIndex((p) => p.affirmation === stage.affirmation);
-    replace(
-      preset(
-        (Math.max(n, 0) + dir + PRESETS.length) % PRESETS.length,
+    replace({
+      ...preset(
+        ((n < 0 ? (dir > 0 ? -1 : 0) : n) + dir + PRESETS.length) %
+          PRESETS.length,
         stage.duration,
         mode,
       ),
-    );
+      seed: stage.seed,
+    });
   }
   const tabs =
     state === "home"
       ? ["Style", "Export"]
       : field
         ? ["Style", "Words", "Audio", "Export"]
-        : mode === "wordStorm"
-          ? ["Words", "Audio"]
+        : ["wordStorm", "mindfulObservation", "thoughtReframing"].includes(mode)
+          ? ["Words", "Style", "Audio"]
           : ["Audio"];
   const preview =
     state === "home"
@@ -494,7 +496,14 @@ export default function App() {
               }}
             />
           )}
-          {panel === "Words" && <Words stage={stage} apply={replace} />}
+          {panel === "Words" && (
+            <Words
+              stage={stage}
+              update={(next) =>
+                queueSet(queue.map((item, i) => (i === index ? next : item)))
+              }
+            />
+          )}
           {panel === "Export" && <ExportPanel style={style} stage={preview} />}
           <small>
             Space pauses · M mutes · H hides controls · F toggles fullscreen

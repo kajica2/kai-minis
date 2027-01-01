@@ -1,65 +1,10 @@
-import type { Preset } from './types';
-
-
+export { collections as PRESETS } from './vocabulary.ts';
 export const LOCAL_STORAGE_KEY = 'kai-minis-kinetic-affirmations-words';
 export const LOCAL_STORAGE_SETTINGS_KEY = 'kai-minis-kinetic-affirmations-settings';
 export const LOCAL_STORAGE_CUSTOM_PRESETS_KEY = 'kai-minis-kinetic-affirmations-custom-presets';
 export const LOCAL_STORAGE_SAVED_TEXTS_KEY = 'kai-minis-kinetic-affirmations-saved-texts';
 export const LOCAL_STORAGE_JOURNAL_ENTRIES_KEY = 'kai-minis-kinetic-affirmations-journal-entries';
 
-
-export const PRESETS: Preset[] = [
-  {
-    name: 'Deep Focus',
-    affirmation: 'My focus is absolute.',
-    words: ['Clarity', 'Deep Work', 'Uninterrupted', 'Flow', 'Concentration', 'Precision', 'Attention', 'Immersed', 'Engaged'],
-  },
-  {
-    name: 'Creative Flow',
-    affirmation: 'My creativity flows freely.',
-    words: ['Imagine', 'Innovate', 'Connect', 'Idea', 'Breakthrough', 'Intuition', 'Vision', 'Inspiration', 'Generate'],
-  },
-  {
-    name: 'Calm Reflection',
-    affirmation: 'I am calm and at peace.',
-    words: ['Breathe', 'Relax', 'Stillness', 'Serene', 'Unwind', 'Release', 'Soothe', 'Tranquil', 'Grounded'],
-  },
-  {
-    name: 'Confidence',
-    affirmation: 'I believe in myself.',
-    words: ['Capable', 'Strong', 'Resilient', 'Courage', 'Worthy', 'Powerful', 'Confident', 'Assured', 'Unstoppable'],
-  },
-  {
-    name: 'High Productivity',
-    affirmation: 'I am productive and efficient.',
-    words: ['Execute', 'Momentum', 'Complete', 'Deliver', 'Achieve', 'Action', 'Progress', 'Effective', 'Driven'],
-  },
-  {
-    name: 'Learning',
-    affirmation: 'I absorb and retain knowledge easily.',
-    words: ['Learn', 'Understand', 'Remember', 'Insight', 'Cognition', 'Absorb', 'Mastery', 'Knowledge', 'Growth'],
-  },
-  {
-    name: 'Abundant Gratitude',
-    affirmation: 'I am grateful for everything in my life.',
-    words: ['Thankful', 'Appreciation', 'Joy', 'Blessing', 'Abundance', 'Love', 'Connection', 'Happiness', 'Peace'],
-  },
-  {
-    name: 'Wellbeing',
-    affirmation: 'My body and mind are healthy and strong.',
-    words: ['Healing', 'Vitality', 'Energy', 'Strength', 'Recovery', 'Nourish', 'Balance', 'Rejuvenate', 'Wellbeing'],
-  },
-  {
-    name: 'Self-Compassion',
-    affirmation: 'I am kind and understanding with myself.',
-    words: ['Kindness', 'Forgiveness', 'Patience', 'Gentle', 'Acceptance', 'Love', 'Nurture', 'Worthy', 'Enough'],
-  },
-  {
-    name: 'Unutrašnji Mir (Serbian)',
-    affirmation: 'Ja sam u miru.',
-    words: ['Mir', 'Spokoj', 'Ljubav', 'Svetlost', 'Harmonija', 'Balans', 'Snaga', 'Radost', 'Zahvalnost'],
-  }
-];
 
 export const WORD_LIST = [
   "Focus", "Clarity", "Create", "Learn", "Grow", "Improve", "Achieve", "Succeed",

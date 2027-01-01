@@ -1,3 +1,4 @@
+import { arrivals, cycleSeconds, loopOpacity, timingFor } from "../wordMotion";
 import React, { useState, useRef, useEffect } from "react";
 import {
   themes,
@@ -7,8 +8,8 @@ import {
   type Style,
   type Stage,
 } from "../studio";
-import { Field, renderer } from "./Field";
-export function Range({ label, value, set, max = 100, min = 0 }) {
+import { Preview, renderer } from "./Field";
+export function Range({ label, value, set, max = 100, min = 0, step = 1 }) {
   return (
     <label className="range">
       {label}
@@ -16,6 +17,7 @@ export function Range({ label, value, set, max = 100, min = 0 }) {
       <input
         aria-label={label}
         type="range"
+        step={step}
         min={min}
         max={max}
         value={value}
@@ -36,7 +38,9 @@ export function Studio({
   const [amount, mutate] = useState(50),
     [locks, lock] = useState<string[]>([]),
     [history, remember] = useState<Style[]>([]);
+  const laneMode = ["mindfulObservation", "wordStorm"].includes(stage.mode);
   const options = {
+    transition: arrivals,
     theme: Object.keys(themes),
     motion: motions,
     fontFamily: ["serif", "sans", "mono"],
@@ -46,7 +50,14 @@ export function Studio({
     remember([...history.slice(-19), style]);
     const next = { ...style };
     for (const key of Object.keys(style)) {
-      if (locks.includes(key) || typeof style[key] === "boolean") continue;
+      if (
+        (laneMode &&
+          !["theme", "fontFamily", "color", "transition"].includes(key)) ||
+        ["hold", "fade"].includes(key) ||
+        locks.includes(key) ||
+        typeof style[key] === "boolean"
+      )
+        continue;
       if (options[key]) {
         const choices = options[key].filter((v) => v !== style[key]);
         if (Math.random() < amount / 100)
@@ -61,10 +72,72 @@ export function Studio({
   return (
     <div className="stack">
       <div className="sample">
-        <Field stage={stage} style={style} />
+        <Preview stage={stage} style={style} />
+      </div>
+      <div className="timing stack">
+        <div className="top">
+          <strong>Word transitions</strong>
+          <button
+            aria-label="Lock transition"
+            aria-pressed={locks.includes("transition")}
+            onClick={() =>
+              lock(
+                locks.includes("transition")
+                  ? locks.filter((v) => v !== "transition")
+                  : [...locks, "transition"],
+              )
+            }
+          >
+            {locks.includes("transition") ? "Locked" : "Lock"}
+          </button>
+        </div>
+        <div className="row">
+          {arrivals.map((name) => (
+            <button
+              key={name}
+              aria-pressed={style.transition === name}
+              onClick={() => set({ ...style, transition: name })}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+        <Range
+          label="Hold (seconds)"
+          min={2}
+          max={12}
+          value={style.hold}
+          set={(hold) => set({ ...style, hold })}
+        />
+        <Range
+          label="Fade in and out (seconds each)"
+          min={0.5}
+          max={3}
+          step={0.25}
+          value={style.fade}
+          set={(fade) => set({ ...style, fade })}
+        />
+        {!style.speed && (
+          <button onClick={() => set({ ...style, speed: defaults.speed })}>
+            Speed is zero · Restore motion
+          </button>
+        )}
+        <small>
+          {stage.mode === "subliminalField"
+            ? "Gentle mode doubles the hold and lengthens both fades."
+            : stage.mode === "mindfulObservation"
+              ? "Observation extends the hold for a longer drift."
+              : "Hold sets the time between fades."}{" "}
+          Style Mutate preserves your timing.
+        </small>
       </div>
       {Object.keys(defaults)
-        .filter((k) => typeof style[k] !== "boolean")
+        .filter(
+          (k) =>
+            typeof style[k] !== "boolean" &&
+            !["hold", "fade", "transition"].includes(k) &&
+            (!laneMode || ["theme", "fontFamily", "color"].includes(k)),
+        )
         .map((k) => (
           <div className="row" key={k}>
             {options[k] ? (
@@ -149,10 +222,16 @@ const formats = {
 export function ExportPanel({ stage, style }: { stage: Stage; style: Style }) {
   const [format, choose] = useState(Object.keys(formats)[0]),
     [custom, resize] = useState([1200, 900]),
+    [full, setFull] = useState(false),
+    [loop, setLoop] = useState(true),
     [clear, toggle] = useState(false),
     [busy, status] = useState(""),
     [error, fail] = useState("");
   const [w, h] = format === "Custom" ? custom : formats[format];
+  const cycle =
+    Math.round(cycleSeconds(timingFor(stage.mode, style)) * 10) / 10;
+  const gifSeconds = full ? cycle : 4,
+    videoSeconds = full ? cycle : 6;
   const active = useRef(true);
   useEffect(() => {
     active.current = true;
@@ -167,16 +246,19 @@ export function ExportPanel({ stage, style }: { stage: Stage; style: Style }) {
       ratio = kind === "gif" ? 480 / Math.max(w, h) : 1;
     canvas.width = Math.round(w * ratio);
     canvas.height = Math.round(h * ratio);
+    const still =
+      style.still ||
+      !style.speed ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches;
     const draw = renderer(
       canvas,
       stage,
-      {
-        ...style,
-        still:
-          style.still || matchMedia("(prefers-reduced-motion: reduce)").matches,
-      },
+      { ...style, still },
       clear && kind === "png",
     );
+    function clip(t: number, end: number) {
+      draw(t, loop && !still ? loopOpacity(t, end) : 1, 1);
+    }
     draw(0);
     try {
       if (kind === "png") {
@@ -191,8 +273,9 @@ export function ExportPanel({ stage, style }: { stage: Stage; style: Style }) {
           ctx.getImageData(0, 0, canvas.width, canvas.height).data,
           128,
         );
-        for (let i = 0; i < 40 && active.current; i++) {
-          draw(i / 10);
+        const frames = Math.round(gifSeconds * 10);
+        for (let i = 0; i < frames && active.current; i++) {
+          clip(i / 10, (frames - 1) / 10);
           const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
           gif.writeFrame(
             applyPalette(data, palette),
@@ -200,7 +283,7 @@ export function ExportPanel({ stage, style }: { stage: Stage; style: Style }) {
             canvas.height,
             { palette, delay: 100 },
           );
-          status("Frame " + (i + 1) + " / 40");
+          status("Frame " + (i + 1) + " / " + frames);
           await new Promise((r) => setTimeout(r, 0));
         }
         if (active.current) {
@@ -209,10 +292,20 @@ export function ExportPanel({ stage, style }: { stage: Stage; style: Style }) {
         }
         return;
       }
+      clip(0, videoSeconds);
       const stream = canvas.captureStream(24);
       try {
+        // Chromium's default VP8 encoder can drop the end of a busy clip.
         const mime = "video/" + kind,
-          rec = new MediaRecorder(stream, { mimeType: mime }),
+          mimeType =
+            kind === "webm" &&
+            MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+              ? "video/webm;codecs=vp9"
+              : mime,
+          rec = new MediaRecorder(stream, {
+            mimeType,
+            videoBitsPerSecond: 4500000,
+          }),
           chunks: Blob[] = [];
         rec.ondataavailable = (e) => chunks.push(e.data);
         const done = new Promise<void>((resolve, reject) => {
@@ -223,9 +316,15 @@ export function ExportPanel({ stage, style }: { stage: Stage; style: Style }) {
         const start = performance.now();
         const timer = setInterval(() => {
           const t = (performance.now() - start) / 1000;
-          draw(t);
-          status("Recording " + Math.ceil(t) + " / 6 s");
-          if (!active.current || t >= 6) {
+          clip(t, videoSeconds - 0.1);
+          status(
+            "Recording " +
+              Math.min(videoSeconds, Math.ceil(t)) +
+              " / " +
+              videoSeconds +
+              " s",
+          );
+          if (!active.current || t >= videoSeconds) {
             clearInterval(timer);
             if (rec.state === "recording") rec.stop();
           }
@@ -276,12 +375,28 @@ export function ExportPanel({ stage, style }: { stage: Stage; style: Style }) {
           width: "min(100%, " + (40 * w) / h + "vh)",
         }}
       >
-        <Field stage={stage} style={style} />
+        <Preview stage={stage} style={style} frozen={!!busy} />
       </div>
       <small>
-        {w} × {h} · Silent video runs for 6 seconds. GIF runs for 4 seconds at
-        480 px on the long side. Keep this tab visible.
+        {w} × {h} · Silent video runs for {videoSeconds} seconds. GIF runs for{" "}
+        {gifSeconds} seconds at 480 px on the long side. Keep this tab visible.
       </small>
+      <label>
+        <input
+          type="checkbox"
+          checked={full}
+          onChange={(e) => setFull(e.target.checked)}
+        />{" "}
+        Use one word cycle ({cycle} s)
+      </label>
+      <label>
+        <input
+          type="checkbox"
+          checked={loop}
+          onChange={(e) => setLoop(e.target.checked)}
+        />{" "}
+        Smooth loop · fade surrounding words at both ends
+      </label>
       <label>
         <input
           type="checkbox"

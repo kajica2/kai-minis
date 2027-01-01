@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import {
+  defaults,
   preset,
   save,
   read,
@@ -108,7 +109,7 @@ export function Home({
   function load(p: Profile) {
     if (steps.length && !confirm("Replace the current sequence?")) return;
     change(p.steps);
-    setStyle(p.style);
+    setStyle({ ...defaults, ...p.style });
     show(true);
   }
   function move(i: number, j: number) {

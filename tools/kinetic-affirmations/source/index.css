@@ -7,18 +7,6 @@ body {
   color: #e5e7eb;
   margin: 0;
 }
-@keyframes slow-accent {
-  0%,
-  100% {
-    opacity: 0.16;
-  }
-  50% {
-    opacity: 0.5;
-  }
-}
-.slow-accent {
-  animation: slow-accent 7s ease-in-out infinite;
-}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -28,20 +16,8 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  .slow-accent {
-    opacity: 0.35;
-    animation: none !important;
-  }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .storm-word {
-    display: none !important;
-  }
-  .storm-static {
-    display: flex !important;
-  }
-}
 :root {
   color-scheme: dark;
   --mint: #9af1d8;
@@ -533,32 +509,7 @@ dialog select {
     max-height: 92vh;
   }
 }
-.lanes {
-  position: absolute;
-  inset: 12% 0 17%;
-  display: grid;
-  grid-template-rows: repeat(8, 1fr);
-  align-items: center;
-  font-size: clamp(17px, 4vh, 5vw);
-}
-.lanes span {
-  display: block;
-  animation: cross linear infinite;
-  width: max-content;
-}
-@keyframes cross {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(100vw);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .lanes span {
-    animation: none;
-    margin: auto;
-  }
   .halo,
   .halo em {
     rotate: 0deg !important;
@@ -600,5 +551,166 @@ dialog select {
 @media (prefers-reduced-motion: reduce) {
   .pacer {
     animation: none;
+  }
+}
+.word-library,
+.timing {
+  background: linear-gradient(140deg, #141e30, #0e1523);
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  padding: clamp(12px, 3vw, 20px);
+  gap: 13px;
+  min-width: 0;
+}
+.source-tabs {
+  display: grid;
+  grid-template-columns: 1.25fr repeat(2, 1fr);
+  gap: 6px;
+}
+.source-tabs button {
+  padding: 7px 3px;
+}
+.blend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.blend input {
+  width: 17px;
+  height: 17px;
+}
+.blend small {
+  font-size: 12px;
+}
+.collection-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(183px, 100%), 1fr));
+  gap: 7px;
+  max-height: 254px;
+  overflow: auto;
+  padding: 4px;
+}
+.collection-grid button {
+  text-align: left;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 10px 12px;
+  gap: 4px;
+}
+.collection-grid small {
+  font-size: 12px;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.selection {
+  border-top: 1px solid var(--edge);
+  padding-top: 10px;
+  overflow-wrap: anywhere;
+}
+.selection small {
+  color: var(--mint);
+}
+.selection p {
+  margin: 6px 0 0;
+  font:
+    18px/1.45 Georgia,
+    serif;
+}
+.word-library :is(select, input, textarea) {
+  min-width: 0;
+}
+.word-library label,
+.timing label {
+  text-transform: none;
+}
+.word-library .tags {
+  max-height: 200px;
+  overflow: auto;
+}
+.word-library .tags button {
+  overflow-wrap: anywhere;
+}
+.sample.setup-sample {
+  height: clamp(172px, 31vh, 260px);
+  margin-top: 18px;
+}
+@media (max-width: 560px) {
+  .collection-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-height: 216px;
+  }
+  .collection-grid button {
+    padding: 9px;
+  }
+  .word-library .source-tabs button {
+    padding: 8px 2px;
+  }
+  .word-library .collection-grid small {
+    font-size: 11px;
+  }
+}
+.preview-control {
+  position: relative;
+  height: 100%;
+  width: 100%;
+}
+.shell .pause-preview {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translate(0, -50%);
+  min-height: 34px;
+  min-width: 34px;
+  border-radius: 50%;
+  padding: 4px;
+  font-size: 14px;
+  background: #0c1328cf;
+  color: #eee;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pause-preview {
+    display: none;
+  }
+}
+
+@media print {
+  .pause-preview {
+    display: none !important;
+  }
+}
+.timing .top,
+.word-library .top {
+  position: static;
+  padding: 0;
+  background: none;
+}
+
+@keyframes read-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes read-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.paused .reading-line {
+  opacity: 1 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reading-line {
+    animation: none !important;
   }
 }
