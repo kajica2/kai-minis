@@ -1,0 +1,658 @@
+/* The entry shares the Studio palette. Keep the silent start within one tap. */
+.hero .hero-paths {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.hero .hero-paths button {
+  border-radius: 28px;
+  padding: 13px 20px;
+  min-height: 48px;
+  margin: 0;
+}
+.hero .hero-paths .gp-quick {
+  background: #0a142c55;
+  border-color: #b4deee70;
+}
+.hero .hero-paths .gp-quick:hover {
+  background: #243451;
+}
+.hero .hero-extras {
+  margin-top: 7px;
+  gap: 16px;
+}
+.hero .hero-extras button.plain {
+  padding: 5px 0;
+  color: #dce6ff;
+}
+.hero .hero-extras button.plain:hover {
+  color: var(--mint);
+  text-decoration: underline;
+}
+.gp {
+  width: 100%;
+  height: 100dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background:
+    radial-gradient(ellipse at 72% -30%, #22494c88, transparent 61%),
+    radial-gradient(ellipse at 5% 80%, #18234466, transparent 54%), #090e19;
+  line-height: 1.5;
+}
+.gp:focus-visible {
+  outline: none !important;
+}
+.gp-wrap {
+  width: min(1120px, 94vw);
+  margin: auto;
+  padding: 0 16px 44px;
+}
+.gp-head,
+.gp-transport,
+.gp-checks,
+.gp-chips,
+.gp-head nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.gp-head,
+.gp-transport {
+  justify-content: space-between;
+}
+.gp-head {
+  padding: 18px 0;
+  margin-bottom: clamp(22px, 4vh, 52px);
+  border-bottom: 1px solid var(--edge);
+}
+.gp-head nav {
+  background: #080f1d77;
+  padding: 4px;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  gap: 3px;
+}
+.gp .gp-head nav button:not([aria-pressed="true"]),
+.gp button.gp-link,
+.gp .gp-more button:not([aria-pressed="true"]) {
+  background: none;
+  border-color: transparent;
+}
+.gp .gp-link {
+  color: var(--mint);
+  padding: 4px 0;
+  font-size: 14px;
+}
+.gp button.gp-link:hover,
+.gp .gp-more button:not([aria-pressed="true"]):hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: var(--mint);
+}
+.gp button.gp-quiet {
+  background: #1c293b66;
+  color: #d0e7fc;
+}
+.gp-quiet::before {
+  content: "◌";
+  margin-right: 8px;
+  color: var(--mint);
+}
+.gp button {
+  min-height: 44px;
+  cursor: pointer;
+}
+.gp h1 {
+  font:
+    normal clamp(36px, 4.1vw, 56px)/1.06 Georgia,
+    serif;
+  letter-spacing: -0.035em;
+  color: #f0f4ff;
+  text-wrap: balance;
+  margin: 0 0 18px;
+}
+.gp h2 {
+  overflow-wrap: anywhere;
+  margin: 0 0 6px;
+}
+.gp .gp-kicker,
+.gp-phase,
+.gp-note span {
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--mint);
+  text-transform: uppercase;
+  letter-spacing: 0.17em;
+}
+.gp-menu .gp-kicker,
+.gp-copy .gp-kicker {
+  margin: 6px 0 13px;
+}
+.gp-layout,
+.gp-two {
+  display: grid;
+  grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
+  gap: clamp(30px, 5.2vw, 76px);
+  align-items: start;
+}
+.gp-list {
+  display: grid;
+  gap: 6px;
+}
+.gp .gp-list button {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  gap: 13px;
+  align-items: center;
+  text-align: left;
+  background: #121d2d8a;
+  min-height: 52px;
+  padding: 10px 16px;
+  font-size: 15px;
+  border-color: #ffffff14;
+}
+.gp .gp-list button:hover {
+  border-color: #83c9c5;
+}
+.gp .gp-list button[aria-pressed="true"] {
+  background: linear-gradient(110deg, #1c4145, #172c3d);
+  border-color: #77ccba;
+  color: #caffef;
+}
+.gp-list svg,
+.gp-visits b {
+  color: var(--mint);
+}
+.gp-list button:nth-child(3n + 2) svg {
+  color: #cab7ff;
+}
+.gp-list button:nth-child(3n) svg {
+  color: #f5c38b;
+}
+.gp-list button small {
+  font-size: 12px;
+}
+.gp .gp-picker {
+  display: none;
+}
+.gp-panel,
+.gp-journey-status {
+  border-radius: 23px;
+  border: 1px solid #ffffff22;
+  background: linear-gradient(126deg, #182336, #0f1624);
+  padding: clamp(16px, 2vw, 28px);
+  box-shadow: 0 28px 68px #0002;
+  min-width: 0;
+}
+.gp-config {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+.gp-config .top {
+  margin: -9px 0 -14px;
+}
+.gp .gp-config .gp-link {
+  font-size: 12px;
+  color: #becae0;
+}
+.gp-preview {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  height: clamp(162px, 24vh, 246px);
+  border-radius: 16px;
+  isolation: isolate;
+  background: #0a1023;
+  text-align: center;
+}
+.gp-preview .preview-control {
+  position: absolute;
+  inset: 0;
+}
+.gp-preview > span {
+  padding: 12px;
+  color: var(--dim);
+}
+.gp label,
+.gp legend {
+  font-weight: 550;
+  font-size: 14px;
+}
+.gp legend small {
+  font-size: 12px;
+  font-weight: 400;
+  margin-left: 5px;
+}
+.gp .gp-chips button {
+  min-height: 39px;
+  padding: 7px 13px;
+  font-size: 13px;
+  border-radius: 26px;
+}
+.gp-chips {
+  margin-top: 8px;
+  gap: 6px;
+}
+.gp input[type="text"],
+.gp textarea,
+.gp select {
+  margin-top: 7px;
+  width: 100%;
+  font-weight: 400;
+}
+.gp fieldset input[type="text"] {
+  margin-top: 11px;
+}
+.gp .gp-checks {
+  gap: 20px;
+}
+.gp-checks label,
+.gp-remember {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  color: #d3dcee;
+  min-height: 34px;
+}
+.gp input[type="checkbox"] {
+  height: 17px;
+  width: 17px;
+  flex: none;
+}
+.gp-config .row {
+  gap: 6px;
+}
+.gp-config button.primary {
+  flex: 1;
+  min-height: 48px;
+}
+.gp-config > small {
+  font-size: 12px;
+}
+.gp-two {
+  grid-template-columns: 1fr 1fr;
+  margin-top: 8vh;
+}
+.gp-copy label,
+.gp-menu > label {
+  display: block;
+  margin-top: 20px;
+}
+.gp textarea {
+  resize: vertical;
+  min-height: 52px;
+  line-height: 1.45;
+}
+.gp-note {
+  background:
+    radial-gradient(ellipse at 10% 8%, #21444a, transparent 90%),
+    linear-gradient(155deg, #192842, #202546);
+  border-radius: 16px;
+  padding: clamp(22px, 4vw, 44px);
+  overflow-wrap: anywhere;
+}
+.gp-note blockquote {
+  font:
+    normal clamp(24px, 3.2vw, 37px)/1.25 Georgia,
+    serif;
+  color: #f6f9ff;
+  letter-spacing: -0.018em;
+}
+.gp-note span + blockquote {
+  margin-top: 20px;
+}
+.gp-note p {
+  color: #c0d9ed;
+  margin-top: 17px;
+}
+.gp-compact {
+  width: min(100%, 680px);
+  margin: 6vh auto 0;
+}
+.gp-compact h1 {
+  margin-bottom: 0;
+}
+.gp-options {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+}
+.gp-reviews {
+  margin-top: 12px;
+  border-top: 1px solid var(--edge);
+  font-size: 14px;
+}
+.gp-reviews ol {
+  max-height: 180px;
+  overflow: auto;
+  color: var(--dim);
+}
+.gp-compact .gp-panel > .row {
+  margin-top: 12px;
+}
+.gp .gp-alert {
+  color: #ffcf9b;
+  text-align: center;
+  padding-bottom: 12px;
+}
+.gp-journey-status {
+  margin-top: 28px;
+}
+.gp-journey-status small {
+  display: block;
+  margin-top: 6px;
+}
+.gp .gp-visits button {
+  padding: 16px 18px;
+}
+.gp-visits b {
+  display: grid;
+  place-items: center;
+  border: 1px solid #9af1d84a;
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  font-size: 14px;
+}
+.gp-visits small {
+  display: block;
+  font-weight: 400;
+  margin-top: 3px;
+  font-size: 13px;
+}
+.gp-outline {
+  padding: 12px 0;
+  counter-reset: phase;
+}
+.gp-outline li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: #d6e1f2;
+  border-bottom: 1px solid var(--edge);
+  padding: 13px 0;
+}
+.gp-outline li:before {
+  counter-increment: phase;
+  content: counter(phase, decimal-leading-zero);
+  color: var(--mint);
+  font-size: 13px;
+}
+.gp-active {
+  background: #080e19;
+}
+.gp-player {
+  width: min(100%, 1440px);
+  min-height: 100%;
+  padding: 12px clamp(10px, 3vw, 38px) max(12px, env(safe-area-inset-bottom));
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+}
+.gp-player .gp-title {
+  font:
+    normal 21px/1.2 Georgia,
+    serif;
+}
+.gp-transport time {
+  min-width: 84px;
+  text-align: right;
+  color: var(--mint);
+  font-variant-numeric: tabular-nums;
+}
+.gp-steps {
+  display: flex;
+  gap: 5px;
+  margin: 13px 0 14px;
+}
+.gp-steps i {
+  flex: 1;
+  height: 4px;
+  border-radius: 8px;
+  background: #273042;
+}
+.gp-steps .reached {
+  background: var(--mint);
+}
+.gp-phase {
+  text-align: center;
+  margin-bottom: 12px;
+  color: #e6ecfd;
+  font-size: 12px;
+}
+.gp-phase > span:first-child {
+  color: var(--mint);
+}
+.gp-scene {
+  position: relative;
+  min-height: 220px;
+  flex: 1;
+  overflow: hidden;
+  border-radius: 22px;
+  background: #0b1327;
+}
+.gp-scene canvas,
+.gp-readable {
+  position: absolute;
+  inset: 0;
+}
+.gp-readable {
+  overflow-wrap: anywhere;
+  display: grid;
+  place-items: center;
+  font:
+    clamp(23px, 4.1vw, 56px)/1.24 Georgia,
+    serif;
+  text-align: center;
+  padding: 5%;
+  text-wrap: balance;
+  overflow: auto;
+}
+.gp-player-foot {
+  padding: 14px 0 0;
+}
+.gp-player-foot .row {
+  justify-content: center;
+}
+.gp-more {
+  margin-top: 6px;
+  gap: 4px;
+}
+.gp .gp-more button {
+  color: #c2d6e8;
+  padding: 6px 13px;
+  font-size: 13px;
+}
+.gp .gp-more button[aria-pressed="true"] {
+  color: var(--mint);
+}
+@media (max-width: 850px) {
+  .gp-wrap {
+    width: min(100%, 650px);
+  }
+  .gp-layout,
+  .gp-two {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 18px;
+    margin-top: 0;
+  }
+  .gp-menu .gp-list,
+  .gp-menu .gp-outline {
+    display: none;
+  }
+  .gp .gp-picker {
+    display: block;
+    margin-top: 12px;
+    min-height: 48px;
+  }
+  .gp-head {
+    margin-bottom: 18px;
+    padding: 10px 0 14px;
+    gap: 8px;
+  }
+  .gp-head nav {
+    order: 3;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1.1fr 1.1fr;
+    padding: 3px;
+  }
+  .gp-head nav button {
+    padding: 6px 3px;
+    font-size: 13px;
+  }
+  .gp h1 {
+    font-size: clamp(32px, 6vw, 41px);
+    margin: 0 0 10px;
+  }
+  .gp-config {
+    gap: 12px;
+  }
+  .gp-compact {
+    margin-top: 8px;
+  }
+  .gp-menu .gp-kicker {
+    margin-top: 0;
+    margin-bottom: 7px;
+  }
+  .gp-preview {
+    height: clamp(154px, 21vh, 202px);
+  }
+  .gp-player .gp-title {
+    order: 3;
+    width: 100%;
+    text-align: center;
+    font-size: 18px;
+  }
+  .gp-steps {
+    margin: 10px 0;
+  }
+  .gp .gp-more button {
+    padding: 6px 8px;
+  }
+}
+@media (max-width: 510px) {
+  .hero .hero-paths {
+    gap: 6px;
+  }
+  .hero .hero-paths button {
+    font-size: 13px;
+    padding: 10px 12px;
+    min-height: 44px;
+  }
+  .hero .hero-extras {
+    gap: 10px;
+  }
+  .hero .hero-extras small {
+    font-size: 12px;
+  }
+  .gp-wrap {
+    padding: 0 12px 32px;
+  }
+  .gp-panel {
+    border-radius: 16px;
+    padding: 14px;
+  }
+  .gp .gp-chips button {
+    font-size: 13px;
+    padding: 6px 10px;
+  }
+  .gp h1 {
+    font-size: 31px;
+  }
+  .gp-menu h1 {
+    font-size: 29px;
+  }
+  .gp .gp-phase {
+    font-size: 11px;
+  }
+  .gp-config .top {
+    gap: 5px;
+  }
+  .gp-config .row button {
+    flex: 1 1 130px;
+  }
+  .gp-note blockquote {
+    font-size: 24px;
+  }
+  .gp .gp-player-foot .row {
+    gap: 6px;
+  }
+  .gp-player-foot .row > button {
+    font-size: 13px;
+    padding: 6px 9px;
+  }
+  .gp .gp-player-foot .gp-more button {
+    padding: 6px 7px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 380px) {
+  .gp-head nav button {
+    font-size: 12px;
+  }
+  .gp-quiet::before {
+    content: none;
+  }
+  .gp .gp-head .gp-link,
+  .gp .gp-quiet {
+    font-size: 12px;
+  }
+  .gp-options {
+    grid-template-columns: 1fr;
+  }
+  .gp-config .gp-kicker {
+    letter-spacing: 0.08em;
+    font-size: 10px;
+  }
+}
+
+.gp-config .pause-preview {
+  right: 6px;
+  top: 6px;
+  transform: none;
+  min-width: 36px;
+  min-height: 36px;
+}
+.gp .gp-chips button {
+  min-height: 44px;
+}
+@media (max-width: 360px) {
+  .hero .hero-paths button {
+    width: 100%;
+  }
+  .gp .gp-checks {
+    gap: 10px;
+  }
+}
+@media (max-height: 620px) and (orientation: landscape) {
+  .gp-player {
+    padding-block: 6px;
+  }
+  .gp-player .gp-title {
+    order: 0;
+    width: auto;
+  }
+  .gp-steps {
+    margin: 4px 0;
+  }
+  .gp-scene {
+    min-height: 105px;
+  }
+  .gp-phase {
+    margin-bottom: 5px;
+  }
+  .gp-player-foot {
+    padding-top: 6px;
+  }
+  .gp-more {
+    margin-top: 3px;
+  }
+}

@@ -1,3 +1,4 @@
+import Guide from "../practice/Guide";
 import React, { useState } from "react";
 import {
   defaults,
@@ -117,7 +118,22 @@ export function Home({
     next.splice(j, 0, ...next.splice(i, 1));
     change(next);
   }
+  const [guide, showGuide] = useState<"guide" | "quiet" | null>(null);
+  const guideTrigger = React.useRef<HTMLButtonElement>(null);
+  const quietTrigger = React.useRef<HTMLButtonElement>(null);
   const libraryView = library;
+  if (guide)
+    return (
+      <Guide
+        defaultStill={style.still || !style.speed}
+        quiet={guide === "quiet"}
+        onExit={() => {
+          const trigger = guide === "quiet" ? quietTrigger : guideTrigger;
+          showGuide(null);
+          requestAnimationFrame(() => trigger.current?.focus());
+        }}
+      />
+    );
   return (
     <div className="home stack">
       <div className="top">
@@ -155,18 +171,34 @@ export function Home({
               <em>Affirmations</em>
             </h1>
             <p>Words in motion. Space to reflect.</p>
-            <button
-              className="primary"
-              aria-label="Start 3 minutes"
-              onClick={() => run([preset()], true)}
-            >
-              ▶　Start 3 minutes
-            </button>
-            <button className="plain" onClick={() => pick("kineticField")}>
-              Customize →
-            </button>
-            <div>
-              <small>Calm Reflection · Sound off</small>
+            <div className="hero-paths">
+              <button
+                ref={guideTrigger}
+                className="primary"
+                onClick={() => showGuide("guide")}
+              >
+                Guided practice →
+              </button>
+              <button
+                className="gp-quick"
+                aria-label="Start 3 minutes"
+                onClick={() => run([preset()], true)}
+              >
+                ▶　Start 3 minutes
+              </button>
+            </div>
+            <div className="row hero-extras">
+              <button
+                ref={quietTrigger}
+                className="plain"
+                onClick={() => showGuide("quiet")}
+              >
+                Quiet minute
+              </button>
+              <button className="plain" onClick={() => pick("kineticField")}>
+                Customize →
+              </button>
+              <small>Sound off</small>
             </div>
           </div>
           <button
