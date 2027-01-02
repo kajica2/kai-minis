@@ -307,16 +307,21 @@ export function Field({
   style,
   paused = false,
   live = false,
+  crossfade = false,
 }: {
   stage: Stage;
   style: Style;
   paused?: boolean;
   live?: boolean;
+  crossfade?: boolean;
 }) {
   const ref = useRef<HTMLCanvasElement>(null),
     time = useRef(0);
   const lastStage = useRef(stage);
-  const outgoing = useRef<{ stage: Stage; at: number } | null>(null);
+  const lastStyle = useRef(style);
+  const outgoing = useRef<{ stage: Stage; style: Style; at: number } | null>(
+    null,
+  );
   useEffect(() => {
     const canvas = ref.current!,
       mq = matchMedia("(prefers-reduced-motion: reduce)");
@@ -329,24 +334,36 @@ export function Field({
       const settings = { ...style, still: style.still || mq.matches };
       const animated = !settings.still && !!style.speed;
       if (
-        live &&
+        (live || crossfade) &&
         stage !== lastStage.current &&
         !paused &&
         animated &&
         stage.affirmation !== lastStage.current.affirmation
       ) {
-        outgoing.current = { stage: lastStage.current, at: time.current };
+        outgoing.current = {
+          stage: lastStage.current,
+          style: lastStyle.current,
+          at: time.current,
+        };
       } else if (!animated || stage !== lastStage.current)
         outgoing.current = null;
       lastStage.current = stage;
+      lastStyle.current = style;
       const draw = renderer(canvas, stage, settings, false, live);
       let previous = outgoing.current
-        ? renderer(canvas, outgoing.current.stage, settings, false, live)
+        ? renderer(
+            canvas,
+            outgoing.current.stage,
+            outgoing.current.style,
+            false,
+            live,
+          )
         : null;
       function paint() {
         const changed = outgoing.current;
         if (changed && previous) {
-          const age = time.current - changed.at;
+          // Give a guided phrase a gentler handoff than a Studio preset switch.
+          const age = (time.current - changed.at) / (crossfade ? 2 : 1);
           if (age < 0.24) {
             previous(time.current, 1 - smooth(age / 0.24));
             return;
@@ -380,7 +397,7 @@ export function Field({
       cancelAnimationFrame(frame);
       mq.removeEventListener("change", start);
     };
-  }, [stage, style, paused, live]);
+  }, [stage, style, paused, live, crossfade]);
   return (
     <canvas
       className="w-full h-full block"
@@ -414,7 +431,18 @@ export function Preview({
           aria-label={paused ? "Resume preview" : "Pause preview"}
           onClick={() => setPaused(!paused)}
         >
-          {paused ? "▶" : "Ⅱ"}
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            aria-hidden="true"
+            className="mx-auto"
+            fill="currentColor"
+          >
+            <path
+              d={paused ? "M4 2L14 8 4 14Z" : "M3 2H6V14H3ZM10 2H13V14H10Z"}
+            />
+          </svg>
         </button>
       )}
     </div>

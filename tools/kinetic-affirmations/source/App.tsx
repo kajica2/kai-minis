@@ -1,3 +1,4 @@
+import { useStageClock } from "./hooks/useStageClock";
 import { WordLibrary } from "./components/WordLibrary";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { WelcomeScreen } from "./components/WelcomeScreen";
@@ -125,23 +126,22 @@ export default function App() {
     [style, setStyle] = useState(initialStyle);
   const [recent, remember] = useState(() => read<number[]>("recent", [])),
     [favorites, favorite] = useState(() => read<Stage[]>("favorites", []));
-  const [elapsed, tick] = useState(0),
-    clock = useRef(0);
   const stage = queue[index] || sample,
     mode = stage.mode,
     field = ["kineticField", "subliminalField"].includes(mode),
     journal = mode === "mindfulJournaling";
-  const remaining = Math.max(0, Math.ceil(stage.duration * 60 - elapsed)),
-    expired = !!stage.duration && !remaining;
+  const playing = state === "play";
+  const { remaining, elapsed, expired } = useStageClock(
+    revision,
+    stage.duration * 60,
+    playing && !paused && !panel,
+  );
   const frozen = paused || !!panel || expired;
   const currentFavorite = favorites.some(
     (f) => f.affirmation === stage.affirmation,
   );
-  const playing = state === "play";
   useSound(mix, stage, playing && !frozen && !muted);
   function reset(i: number) {
-    clock.current = 0;
-    tick(0);
     jump(i);
     restart((x) => x + 1);
     pause(false);
@@ -200,17 +200,6 @@ export default function App() {
         .requestFullscreen?.()
         .catch(() => alert("Fullscreen unavailable."));
   }
-  useEffect(() => {
-    if (!playing || frozen) return;
-    let last = performance.now();
-    const timer = setInterval(() => {
-      const now = performance.now();
-      clock.current += (now - last) / 1000;
-      last = now;
-      tick(Math.floor(clock.current));
-    }, 250);
-    return () => clearInterval(timer);
-  }, [playing, frozen, revision]);
   useEffect(() => {
     if (expired && playing && !journal) advance();
   }, [expired, playing, journal]);

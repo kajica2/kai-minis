@@ -10,7 +10,8 @@
     "test": "node smoke.cjs",
     "typecheck": "tsc --noEmit",
     "offline": "node offline.mjs",
-    "test:words": "node --test wordMotion.test.mjs"
+    "test:words": "node --test wordMotion.test.mjs",
+    "test:guided": "node --test practice/sequence.test.mjs && node practice/smoke.cjs"
   },
   "dependencies": {
     "gifenc": "^1.0.3",

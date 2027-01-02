@@ -33,3 +33,9 @@ See [Word motion and vocabulary](WORD-MOTION.md) for the timing controls, 24 bui
 Run npm ci, npm run typecheck and npm run build in this directory. Replace the parent index.html, aurora.mp3 and assets with the corresponding dist output as a unit. Keep this source directory and the parent notices. Run npm run offline to generate a portable kinetic-offline.html in this folder.
 
 Run `npm run test:words` on Node 24 for the word engine tests. For automated browser checks, serve the repository root locally on a loopback port. Set URL to the full served path ending in /tools/kinetic-affirmations/ and CHROME to your local Chromium executable. Run npm test from this directory. FAST=1 skips media encoding. If ffprobe is installed the full test checks video frame counts and timestamps. The tests use a temporary browser context and write screenshots and downloads to a fresh system temporary folder. No live data is required.
+
+## Guided practice
+
+Choose **Guided practice** to try a specific situation, **Quiet minute** for a silent pause or **Start 3 minutes** for the original Calm Reflection. [Guided practice](GUIDED-PRACTICE.md) covers the eight examples, privacy choices, reusable modules and pilot checks.
+
+With the same URL and CHROME settings used by the main suite, run `npm run test:guided` on Node 24. To test the standalone build, run `npm run offline` followed by `OFFLINE=kinetic-offline.html npm run test:guided`. The offline test serves the single file from a synthetic local address with the browser offline. Browser rules for opening a local file directly can differ.
